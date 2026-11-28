@@ -264,4 +264,19 @@ void main() {
     expect(servis.sprintCalls, 2);
     expect(find.text('Bu sütunda görev yok'), findsOneWidget);
   });
+
+  testWidgets('yenilemeden sonra seçili sekme korunur', (tester) async {
+    final servis = _FakeTaskService(List.of(_gorevler));
+    await _pumpBoard(tester, projectId: '1', taskService: servis);
+    await _openTab(tester, 'Test (1 · 3 SP)');
+
+    // Yenileme sırasında sunucuda yeni bir görev oluşmuş olsun.
+    servis.tasks.add(_gorev(8, 'Yeni test görevi', TaskStatus.testing));
+    await tester.fling(find.text('Router'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Test (2 · 6 SP)'), findsOneWidget);
+    expect(find.text('Yeni test görevi'), findsOneWidget);
+    expect(find.text('Giriş ekranı'), findsNothing);
+  });
 }
