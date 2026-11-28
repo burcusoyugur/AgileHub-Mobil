@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../models/sprint.dart';
 import '../models/task.dart';
 import '../services/api_exception.dart';
 import '../services/sprint_service.dart';
 import '../services/task_service.dart';
+import '../widgets/sprint_picker.dart';
 import '../widgets/state_views.dart';
 import '../widgets/task_card.dart';
 import '../widgets/task_status_sheet.dart';
@@ -20,15 +22,18 @@ class TaskBoardScreen extends StatefulWidget {
 }
 
 class _TaskBoardScreenState extends State<TaskBoardScreen> {
-  /// Panoda açık olan sprint. Aktif sprint yoksa `null`.
+  /// Sprintler henüz gelmediyse `null`; app bar'da sabit başlık görünür.
+  List<Sprint>? _sprints;
+
+  /// Panoda açık olan sprint. Projede gösterilecek sprint yoksa `null`.
   int? _sprintId;
 
   List<Task> _tasks = const [];
   bool _loading = true;
   Object? _error;
 
-  /// Son yükleme isteğinin numarası. Geç gelen eski cevap yenisinin üzerine
-  /// yazmasın diye kullanılır.
+  /// Son yükleme isteğinin numarası. Sprint hızlıca değiştirilirse geç gelen
+  /// eski cevap yenisinin üzerine yazmasın diye kullanılır.
   int _request = 0;
   bool _started = false;
 
@@ -47,6 +52,7 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
     super.didUpdateWidget(oldWidget);
     // go_router aynı sayfayı başka projeyle yeniden kullanabiliyor.
     if (oldWidget.projectId != widget.projectId) {
+      _sprints = null;
       _sprintId = null;
       _tasks = const [];
       _loading = true;
@@ -55,21 +61,30 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
     }
   }
 
-  /// Seçilecek sprinti bulur ve görevlerini getirir.
+  /// Sprintleri ve seçili sprintin görevlerini getirir. İlk açılışta rota
+  /// `extra`'sındaki sprint, o yoksa [defaultSprintId] seçilir; sonraki
+  /// yüklemelerde kullanıcının seçtiği sprint korunur.
   Future<void> _load() async {
     final request = ++_request;
     final extra = GoRouterState.of(context).extra;
+    final wanted = _sprintId ?? (extra is int ? extra : null);
     final taskService = context.read<TaskService>();
     final sprintService = context.read<SprintService>();
 
     try {
-      final sprintId = await _findSprintId(extra, sprintService);
+      final sprints = await _getSprints(sprintService);
+      if (!mounted || request != _request) return;
+      final sprintId = wanted ?? defaultSprintId(sprints);
+      setState(() {
+        _sprints = sprints;
+        _sprintId = sprintId;
+      });
+
       final tasks = sprintId == null
           ? const <Task>[]
           : await taskService.getSprintTasks(sprintId);
       if (!mounted || request != _request) return;
       setState(() {
-        _sprintId = sprintId;
         _tasks = tasks;
         _loading = false;
         _error = null;
@@ -84,18 +99,12 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
     }
   }
 
-  /// Rotadan sprint geldiyse onu, gelmediyse projenin aktif sprintini döndürür.
-  Future<int?> _findSprintId(Object? extra, SprintService service) async {
+  Future<List<Sprint>> _getSprints(SprintService service) async {
     final projectId = int.tryParse(widget.projectId);
     if (projectId == null) {
       throw const ApiException('Proje bulunamadı', statusCode: 404);
     }
-    if (extra is int) return extra;
-
-    for (final sprint in await service.getSprints(projectId)) {
-      if (sprint.isActive) return sprint.id;
-    }
-    return null;
+    return service.getSprints(projectId);
   }
 
   void _reload() {
@@ -104,6 +113,13 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
       _error = null;
     });
     _load();
+  }
+
+  void _selectSprint(Sprint sprint) {
+    // Eski sprintin görevleri yeni başlığın altında görünmesin.
+    _sprintId = sprint.id;
+    _tasks = const [];
+    _reload();
   }
 
   void _changeStatus(Task task) {
@@ -125,11 +141,20 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sprints = _sprints;
+
     return DefaultTabController(
       length: TaskStatus.values.length,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Görev Panosu'),
+          title: sprints == null
+              ? const Text('Görev Panosu')
+              : SprintPicker(
+                  sprints: sprints,
+                  selectedId: _sprintId,
+                  onChanged: _selectSprint,
+                ),
+          titleSpacing: 0,
           leading: BackButton(
             onPressed: () => context.go('/projects/${widget.projectId}'),
           ),
@@ -160,7 +185,7 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
 
   Widget _buildBody() {
     // Yenilerken eski veri ekranda kalır; bekleme göstergesi yalnızca ilk
-    // yüklemede ve tekrar denemede çıkar.
+    // yüklemede, tekrar denemede ve sprint değişiminde çıkar.
     if (_loading) return const LoadingView();
 
     final error = _error;
@@ -172,7 +197,7 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
     }
 
     if (_sprintId == null) {
-      return const EmptyView(message: 'Bu projede aktif sprint yok');
+      return const EmptyView(message: 'Bu projede sprint yok');
     }
 
     return TabBarView(

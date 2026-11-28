@@ -10,6 +10,7 @@ import 'package:agilehub_mobil/services/mock_sprint_service.dart';
 import 'package:agilehub_mobil/services/sprint_service.dart';
 import 'package:agilehub_mobil/services/task_service.dart';
 import 'package:agilehub_mobil/theme/app_theme.dart';
+import 'package:agilehub_mobil/widgets/sprint_picker.dart';
 import 'package:agilehub_mobil/widgets/task_card.dart';
 
 Task _gorev(
@@ -163,6 +164,18 @@ Future<void> _changeStatus(
   await tester.tap(find.widgetWithText(ListTile, yeniDurum));
 }
 
+/// App bar'daki seçiciden [ad] adlı sprinti seçer.
+Future<void> _selectSprint(WidgetTester tester, String ad) async {
+  await tester.tap(find.byType(SprintPicker));
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(ListTile, ad));
+  await tester.pumpAndSettle();
+}
+
+/// App bar'da seçili görünen sprintin adı [ad] mı?
+Finder _selectedSprint(String ad) =>
+    find.descendant(of: find.byType(SprintPicker), matching: find.text(ad));
+
 Future<void> _openTab(WidgetTester tester, String label) async {
   final tab = find.widgetWithText(Tab, label);
   // Sekmeler yatay kaydırılıyor; sondakiler ekran dışında kalabilir.
@@ -213,12 +226,13 @@ void main() {
     expect(find.text('İskelet'), findsNothing);
   });
 
-  testWidgets('aktif sprint yoksa boş durum gösterilir', (tester) async {
+  testWidgets('projede sprint yoksa boş durum gösterilir', (tester) async {
     final servis = _FakeTaskService(_gorevler);
     // Proje 3'ün hiç sprinti yok.
     await _pumpBoard(tester, projectId: '3', taskService: servis);
 
-    expect(find.text('Bu projede aktif sprint yok'), findsOneWidget);
+    expect(find.text('Bu projede sprint yok'), findsOneWidget);
+    expect(_selectedSprint('Sprint yok'), findsOneWidget);
     expect(find.text('Yapılacak (0 · 0 SP)'), findsOneWidget);
     expect(servis.sprintCalls, 0);
   });
@@ -372,6 +386,65 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Görev detayı 1'), findsOneWidget);
+  });
+
+  testWidgets('sprint değişince görevler o sprintten yüklenir, seçili sekme '
+      've sprint korunur', (tester) async {
+    final servis = _FakeTaskService(_gorevler);
+    await _pumpBoard(tester, projectId: '1', taskService: servis);
+    expect(_selectedSprint('Sprint 3'), findsOneWidget);
+    await _openTab(tester, 'Bitti (1 · 3 SP)');
+
+    await _selectSprint(tester, 'Sprint 2');
+
+    expect(_selectedSprint('Sprint 2'), findsOneWidget);
+    expect(find.text('Eski sprint görevi'), findsOneWidget);
+    expect(find.text('İskelet'), findsNothing);
+    expect(find.text('Yapılacak (0 · 0 SP)'), findsOneWidget);
+    expect(servis.sprintCalls, 2);
+
+    // Yenileme aktif sprinte geri dönmez.
+    await tester.fling(
+      find.text('Eski sprint görevi'),
+      const Offset(0, 400),
+      1000,
+    );
+    await tester.pumpAndSettle();
+
+    expect(servis.sprintCalls, 3);
+    expect(_selectedSprint('Sprint 2'), findsOneWidget);
+    expect(find.text('Eski sprint görevi'), findsOneWidget);
+  });
+
+  testWidgets('extra ile açılan panoda başka sprint seçilebilir', (
+    tester,
+  ) async {
+    await _pumpBoard(tester, projectId: '1', sprintId: 2);
+    expect(_selectedSprint('Sprint 2'), findsOneWidget);
+
+    await _selectSprint(tester, 'Sprint 3');
+
+    expect(_selectedSprint('Sprint 3'), findsOneWidget);
+    expect(find.text('Giriş ekranı'), findsOneWidget);
+  });
+
+  testWidgets('sprint yüklenemezse hata çıkar ve tekrar denenebilir', (
+    tester,
+  ) async {
+    final servis = _FakeTaskService(_gorevler);
+    await _pumpBoard(tester, projectId: '1', taskService: servis);
+
+    servis.error = const ApiException('Sunucuya ulaşılamadı');
+    await _selectSprint(tester, 'Sprint 2');
+    expect(find.text('Sunucuya ulaşılamadı'), findsOneWidget);
+    expect(find.text('Yapılacak (0 · 0 SP)'), findsOneWidget);
+
+    servis.error = null;
+    await tester.tap(find.text('Tekrar dene'));
+    await tester.pumpAndSettle();
+
+    expect(_selectedSprint('Sprint 2'), findsOneWidget);
+    expect(find.text('Bitti (1 · 3 SP)'), findsOneWidget);
   });
 
   testWidgets('360 px genişlikte uzun başlık ve adla taşma olmaz', (
