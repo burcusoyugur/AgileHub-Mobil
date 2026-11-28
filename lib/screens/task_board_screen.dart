@@ -192,7 +192,7 @@ class _TaskList extends StatelessWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: const EmptyView(message: 'Görev yok'),
+            child: const EmptyView(message: 'Bu sütunda görev yok'),
           ),
         ),
       );

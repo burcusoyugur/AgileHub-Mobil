@@ -242,4 +242,26 @@ void main() {
     expect(find.text('Yapılacak (2 · 5 SP)'), findsOneWidget);
     expect(find.text('Test (0 · 0 SP)'), findsOneWidget);
   });
+
+  testWidgets('boş sekmede boş durum gösterilir ve aşağı çekince yenilenir', (
+    tester,
+  ) async {
+    final servis = _FakeTaskService([
+      _gorev(1, 'Giriş ekranı', TaskStatus.todo),
+    ]);
+    await _pumpBoard(tester, projectId: '1', taskService: servis);
+
+    await _openTab(tester, 'Test (0 · 0 SP)');
+    expect(find.text('Bu sütunda görev yok'), findsOneWidget);
+
+    await tester.fling(
+      find.text('Bu sütunda görev yok'),
+      const Offset(0, 400),
+      1000,
+    );
+    await tester.pumpAndSettle();
+
+    expect(servis.sprintCalls, 2);
+    expect(find.text('Bu sütunda görev yok'), findsOneWidget);
+  });
 }
