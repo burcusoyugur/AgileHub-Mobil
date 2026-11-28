@@ -108,10 +108,9 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
               bottom: TabBar(
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
-                tabs: TaskStatus.values.map((s) {
-                  final count = tasks.where((t) => t.status == s).length;
-                  return Tab(text: '${s.label} ($count)');
-                }).toList(),
+                tabs: TaskStatus.values
+                    .map((s) => Tab(text: _tabLabel(s, tasks)))
+                    .toList(),
               ),
             ),
             body: _buildBody(snapshot),
@@ -124,6 +123,14 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
         );
       },
     );
+  }
+
+  /// Sekme başlığı: durum adı, görev sayısı ve toplam story point.
+  /// Story point girilmemiş görevler toplama 0 olarak katılır.
+  String _tabLabel(TaskStatus status, List<Task> tasks) {
+    final column = tasks.where((t) => t.status == status);
+    final points = column.fold(0, (sum, t) => sum + (t.storyPoints ?? 0));
+    return '${status.label} (${column.length} · $points SP)';
   }
 
   Widget _buildBody(AsyncSnapshot<_BoardData> snapshot) {

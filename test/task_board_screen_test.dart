@@ -16,6 +16,7 @@ Task _gorev(
   TaskStatus durum, {
   int? sprintId = 3,
   TaskPriority oncelik = TaskPriority.medium,
+  int? puan = 3,
 }) => Task(
   id: id,
   projectId: 1,
@@ -23,7 +24,7 @@ Task _gorev(
   title: baslik,
   status: durum,
   priority: oncelik,
-  storyPoints: 3,
+  storyPoints: puan,
   createdAt: DateTime(2026, 11, 5),
 );
 
@@ -138,23 +139,23 @@ void main() {
     await _pumpBoard(tester, projectId: '1');
 
     // Aktif sprint 3: 1 yapılacak, 2 yapılıyor, 1 test, 1 bitti.
-    expect(find.text('Yapılacak (1)'), findsOneWidget);
-    expect(find.text('Yapılıyor (2)'), findsOneWidget);
-    expect(find.text('Test (1)'), findsOneWidget);
-    expect(find.text('Bitti (1)'), findsOneWidget);
+    expect(find.text('Yapılacak (1 · 3 SP)'), findsOneWidget);
+    expect(find.text('Yapılıyor (2 · 6 SP)'), findsOneWidget);
+    expect(find.text('Test (1 · 3 SP)'), findsOneWidget);
+    expect(find.text('Bitti (1 · 3 SP)'), findsOneWidget);
 
     expect(find.text('Giriş ekranı'), findsOneWidget);
     expect(find.text('Backlog görevi'), findsNothing);
 
-    await _openTab(tester, 'Yapılıyor (2)');
+    await _openTab(tester, 'Yapılıyor (2 · 6 SP)');
     expect(find.text('Tema renkleri'), findsOneWidget);
     expect(find.text('Model testleri'), findsOneWidget);
     expect(find.text('Giriş ekranı'), findsNothing);
 
-    await _openTab(tester, 'Test (1)');
+    await _openTab(tester, 'Test (1 · 3 SP)');
     expect(find.text('Router'), findsOneWidget);
 
-    await _openTab(tester, 'Bitti (1)');
+    await _openTab(tester, 'Bitti (1 · 3 SP)');
     expect(find.text('İskelet'), findsOneWidget);
     expect(find.text('Eski sprint görevi'), findsNothing);
   });
@@ -165,10 +166,10 @@ void main() {
     // Sprint 2 (tamamlanmış) panoda açılır.
     await _pumpBoard(tester, projectId: '1', sprintId: 2);
 
-    expect(find.text('Bitti (1)'), findsOneWidget);
-    expect(find.text('Yapılacak (0)'), findsOneWidget);
+    expect(find.text('Bitti (1 · 3 SP)'), findsOneWidget);
+    expect(find.text('Yapılacak (0 · 0 SP)'), findsOneWidget);
 
-    await _openTab(tester, 'Bitti (1)');
+    await _openTab(tester, 'Bitti (1 · 3 SP)');
     expect(find.text('Eski sprint görevi'), findsOneWidget);
     expect(find.text('İskelet'), findsNothing);
   });
@@ -179,7 +180,7 @@ void main() {
     await _pumpBoard(tester, projectId: '3', taskService: servis);
 
     expect(find.text('Bu projede aktif sprint yok'), findsOneWidget);
-    expect(find.text('Yapılacak (0)'), findsOneWidget);
+    expect(find.text('Yapılacak (0 · 0 SP)'), findsOneWidget);
     expect(servis.sprintCalls, 0);
   });
 
@@ -227,5 +228,18 @@ void main() {
 
     expect(servis.sprintCalls, 2);
     expect(find.text('Giriş ekranı'), findsOneWidget);
+  });
+
+  testWidgets('sekme toplamında story pointi olmayan görev 0 sayılır', (
+    tester,
+  ) async {
+    final servis = _FakeTaskService([
+      _gorev(1, 'Puanlı', TaskStatus.todo, puan: 5),
+      _gorev(2, 'Puansız', TaskStatus.todo, puan: null),
+    ]);
+    await _pumpBoard(tester, projectId: '1', taskService: servis);
+
+    expect(find.text('Yapılacak (2 · 5 SP)'), findsOneWidget);
+    expect(find.text('Test (0 · 0 SP)'), findsOneWidget);
   });
 }
