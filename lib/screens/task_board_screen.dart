@@ -6,8 +6,8 @@ import '../models/task.dart';
 import '../services/api_exception.dart';
 import '../services/sprint_service.dart';
 import '../services/task_service.dart';
-import '../theme/app_theme.dart';
 import '../widgets/state_views.dart';
+import '../widgets/task_card.dart';
 
 /// Panoda gösterilecek veriler: hangi sprint ve onun görevleri.
 class _BoardData {
@@ -170,19 +170,6 @@ class _TaskList extends StatelessWidget {
 
   const _TaskList({required this.tasks, required this.projectId});
 
-  Color _priorityColor(TaskPriority p) {
-    switch (p) {
-      case TaskPriority.critical:
-        return AppTheme.inProgressColor;
-      case TaskPriority.high:
-        return AppTheme.testingColor;
-      case TaskPriority.medium:
-        return AppTheme.doneColor;
-      case TaskPriority.low:
-        return AppTheme.todoColor;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     if (tasks.isEmpty) {
@@ -200,55 +187,15 @@ class _TaskList extends StatelessWidget {
 
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+      // Alttaki boşluk, son kartın "+" düğmesinin altında kalmaması için.
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
       itemCount: tasks.length,
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final task = tasks[index];
-        return Card(
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 8,
-            ),
-            leading: Container(
-              width: 4,
-              height: 40,
-              decoration: BoxDecoration(
-                color: _priorityColor(task.priority),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            title: Text(
-              task.title,
-              style: const TextStyle(fontWeight: FontWeight.w500),
-            ),
-            subtitle: Row(
-              children: [
-                if (task.assignedUserName != null) ...[
-                  Icon(
-                    Icons.person_outline,
-                    size: 14,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    task.assignedUserName!,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                if (task.storyPoints != null)
-                  Chip(
-                    label: Text('${task.storyPoints} SP'),
-                    padding: EdgeInsets.zero,
-                    labelPadding: const EdgeInsets.symmetric(horizontal: 6),
-                    visualDensity: VisualDensity.compact,
-                  ),
-              ],
-            ),
-            onTap: () => context.go('/projects/$projectId/task/${task.id}'),
-          ),
+        return TaskCard(
+          task: task,
+          onTap: () => context.go('/projects/$projectId/task/${task.id}'),
         );
       },
     );

@@ -9,6 +9,8 @@ import 'package:agilehub_mobil/services/api_exception.dart';
 import 'package:agilehub_mobil/services/mock_sprint_service.dart';
 import 'package:agilehub_mobil/services/sprint_service.dart';
 import 'package:agilehub_mobil/services/task_service.dart';
+import 'package:agilehub_mobil/theme/app_theme.dart';
+import 'package:agilehub_mobil/widgets/task_card.dart';
 
 Task _gorev(
   int id,
@@ -104,6 +106,11 @@ Future<void> _pumpBoard(
             builder: (context, state) =>
                 TaskBoardScreen(projectId: state.pathParameters['projectId']!),
           ),
+          GoRoute(
+            path: 'task/:taskId',
+            builder: (context, state) =>
+                Text('Görev detayı ${state.pathParameters['taskId']}'),
+          ),
         ],
       ),
     ],
@@ -120,7 +127,8 @@ Future<void> _pumpBoard(
           value: taskService ?? _FakeTaskService(_gorevler),
         ),
       ],
-      child: MaterialApp.router(routerConfig: router),
+      // Uygulama her zaman koyu temada açıldığı için testler de öyle.
+      child: MaterialApp.router(theme: AppTheme.dark, routerConfig: router),
     ),
   );
   if (settle) {
@@ -284,5 +292,33 @@ void main() {
     expect(find.text('Test (2 · 6 SP)'), findsOneWidget);
     expect(find.text('Yeni test görevi'), findsOneWidget);
     expect(find.text('Giriş ekranı'), findsNothing);
+  });
+
+  testWidgets('karta dokununca görev detayı açılır', (tester) async {
+    await _pumpBoard(tester, projectId: '1');
+
+    await tester.tap(find.text('Giriş ekranı'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Görev detayı 1'), findsOneWidget);
+  });
+
+  testWidgets('360 px genişlikte uzun başlık ve adla taşma olmaz', (
+    tester,
+  ) async {
+    final uzun = _gorev(
+      1,
+      'Çok uzun bir görev başlığı ' * 6,
+      TaskStatus.todo,
+      puan: 13,
+    ).copyWith(assignedUserName: 'Uzun Adlı Bir Ekip Üyesi ' * 3);
+    await _pumpBoard(
+      tester,
+      projectId: '1',
+      taskService: _FakeTaskService([uzun]),
+    );
+
+    expect(find.byType(TaskCard), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
