@@ -39,7 +39,13 @@ class _FakeTaskService implements TaskService {
   /// Doluysa her çağrıda bu hata fırlatılır.
   ApiException? error;
 
-  _FakeTaskService(this.tasks);
+  /// [updateStatus] çağrıları; hata ve gecikme testlerde ayarlanır.
+  final List<(int, TaskStatus)> updates = [];
+  ApiException? updateError;
+  Duration updateDelay = Duration.zero;
+
+  /// Servis listeyi güncellediği için testin verdiği liste kopyalanır.
+  _FakeTaskService(List<Task> tasks) : tasks = List.of(tasks);
 
   @override
   Future<List<Task>> getSprintTasks(int sprintId) async {
@@ -54,11 +60,14 @@ class _FakeTaskService implements TaskService {
     bool backlogOnly = false,
   }) => throw UnimplementedError();
 
-  // Durum güncelleme (hafta5/durum-guncelleme) arayüze eklendi; pano testleri
-  // bunu kullanana kadar yalnızca derlensin diye.
   @override
-  Future<Task> updateStatus(int taskId, TaskStatus status) =>
-      throw UnimplementedError();
+  Future<Task> updateStatus(int taskId, TaskStatus status) async {
+    updates.add((taskId, status));
+    await Future<void>.delayed(updateDelay);
+    if (updateError != null) throw updateError!;
+    final i = tasks.indexWhere((t) => t.id == taskId);
+    return tasks[i] = tasks[i].copyWith(status: status);
+  }
 
   @override
   Future<Task> getTask(int id) => throw UnimplementedError();
@@ -136,6 +145,22 @@ Future<void> _pumpBoard(
   } else {
     await tester.pump();
   }
+}
+
+/// Kartın durum düğmesinden [yeniDurum] seçer.
+Future<void> _changeStatus(
+  WidgetTester tester,
+  String baslik,
+  String yeniDurum,
+) async {
+  await tester.tap(
+    find.descendant(
+      of: find.widgetWithText(TaskCard, baslik),
+      matching: find.byTooltip('Durumu değiştir'),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(ListTile, yeniDurum));
 }
 
 Future<void> _openTab(WidgetTester tester, String label) async {
@@ -280,7 +305,7 @@ void main() {
   });
 
   testWidgets('yenilemeden sonra seçili sekme korunur', (tester) async {
-    final servis = _FakeTaskService(List.of(_gorevler));
+    final servis = _FakeTaskService(_gorevler);
     await _pumpBoard(tester, projectId: '1', taskService: servis);
     await _openTab(tester, 'Test (1 · 3 SP)');
 
@@ -292,6 +317,52 @@ void main() {
     expect(find.text('Test (2 · 6 SP)'), findsOneWidget);
     expect(find.text('Yeni test görevi'), findsOneWidget);
     expect(find.text('Giriş ekranı'), findsNothing);
+  });
+
+  testWidgets('durum değişince görev diğer sekmeye geçer ve seçili sekme '
+      'korunur', (tester) async {
+    final servis = _FakeTaskService(_gorevler);
+    await _pumpBoard(tester, projectId: '1', taskService: servis);
+    await _openTab(tester, 'Yapılıyor (2 · 6 SP)');
+
+    await _changeStatus(tester, 'Tema renkleri', 'Test');
+    await tester.pumpAndSettle();
+
+    expect(servis.updates, [(2, TaskStatus.testing)]);
+    expect(find.text('Yapılıyor (1 · 3 SP)'), findsOneWidget);
+    expect(find.text('Test (2 · 6 SP)'), findsOneWidget);
+    expect(find.text("Görev 'Test' sütununa taşındı"), findsOneWidget);
+    // Hâlâ "Yapılıyor" sekmesindeyiz.
+    expect(find.text('Model testleri'), findsOneWidget);
+    expect(find.text('Tema renkleri'), findsNothing);
+
+    await _openTab(tester, 'Test (2 · 6 SP)');
+    expect(find.text('Tema renkleri'), findsOneWidget);
+    // Yeniden yükleme yapılmadan, listedeki görev değiştirildi.
+    expect(servis.sprintCalls, 1);
+  });
+
+  testWidgets('kart sunucuyu beklemeden taşınır, hata olursa geri döner', (
+    tester,
+  ) async {
+    final servis = _FakeTaskService(_gorevler)
+      ..updateDelay = const Duration(seconds: 2)
+      ..updateError = const ApiException('Sunucuya ulaşılamadı');
+    await _pumpBoard(tester, projectId: '1', taskService: servis);
+
+    await _changeStatus(tester, 'Giriş ekranı', 'Bitti');
+    await tester.pump();
+
+    expect(find.text('Yapılacak (0 · 0 SP)'), findsOneWidget);
+    expect(find.text('Bitti (2 · 6 SP)'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Yapılacak (1 · 3 SP)'), findsOneWidget);
+    expect(find.text('Bitti (1 · 3 SP)'), findsOneWidget);
+    expect(find.text('Giriş ekranı'), findsOneWidget);
+    expect(find.text('Sunucuya ulaşılamadı'), findsOneWidget);
   });
 
   testWidgets('karta dokununca görev detayı açılır', (tester) async {
