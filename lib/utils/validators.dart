@@ -36,4 +36,30 @@ class Validators {
     if (value != password) return 'Şifreler eşleşmiyor';
     return null;
   }
+
+  static String? taskTitle(String? value) {
+    final title = value?.trim() ?? '';
+    if (title.isEmpty) return 'Başlık boş olamaz';
+    if (title.length > 300) return 'Başlık en fazla 300 karakter olabilir';
+    return null;
+  }
+
+  /// Story point isteğe bağlıdır; boşsa geçerlidir.
+  static String? storyPoints(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return null;
+    final points = int.tryParse(text);
+    if (points == null) return 'Story point sayı olmalı';
+    if (points < 0 || points > 100) {
+      return 'Story point 0 ile 100 arasında olmalı';
+    }
+    return null;
+  }
+
+  static String? comment(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return 'Yorum boş olamaz';
+    if (text.length > 2000) return 'Yorum en fazla 2000 karakter olabilir';
+    return null;
+  }
 }
