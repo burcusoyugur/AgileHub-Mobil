@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import 'package:agilehub_mobil/data/sample_data.dart';
 import 'package:agilehub_mobil/models/project.dart';
+import 'package:agilehub_mobil/models/user.dart';
 import 'package:agilehub_mobil/providers/auth_provider.dart';
 import 'package:agilehub_mobil/screens/projects_screen.dart';
 import 'package:agilehub_mobil/services/api_exception.dart';
@@ -21,6 +22,9 @@ class _EmptyProjectService implements ProjectService {
 
   @override
   Future<Project> getProject(int id) => throw UnimplementedError();
+
+  @override
+  Future<List<User>> getMembers(int projectId) => throw UnimplementedError();
 }
 
 /// İlk istekte sunucuya ulaşılamıyor, sonrakilerde örnek veriyi döner.
@@ -36,6 +40,9 @@ class _FlakyProjectService implements ProjectService {
 
   @override
   Future<Project> getProject(int id) => throw UnimplementedError();
+
+  @override
+  Future<List<User>> getMembers(int projectId) => throw UnimplementedError();
 }
 
 /// Sabit bir proje listesi döner; kaç kez istendiğini sayar.
@@ -53,6 +60,9 @@ class _FixedProjectService implements ProjectService {
 
   @override
   Future<Project> getProject(int id) => throw UnimplementedError();
+
+  @override
+  Future<List<User>> getMembers(int projectId) => throw UnimplementedError();
 }
 
 Project _project(

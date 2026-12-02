@@ -83,6 +83,31 @@ void main() {
       expect(proje.name, 'AgileHub');
     });
 
+    test('üyeleri parse eder', () async {
+      final servis = ApiProjectService(
+        _client({
+          '/api/projeler/1/uyeler': [
+            {'id': 'u1', 'email': 'g@x.com', 'ad': 'Gözde', 'soyad': 'Sarı'},
+            {'id': 'u2', 'email': 'b@x.com', 'ad': 'Burcu', 'soyad': 'Soyuğur'},
+          ],
+        }),
+      );
+
+      final uyeler = await servis.getMembers(1);
+
+      expect(uyeler.map((u) => u.fullName), ['Gözde Sarı', 'Burcu Soyuğur']);
+      expect(uyeler.first.id, 'u1');
+    });
+
+    test('olmayan projenin üyeleri "Proje bulunamadı" verir', () async {
+      final servis = ApiProjectService(_client({}));
+
+      await expectLater(
+        servis.getMembers(999),
+        throwsA(_apiException('Proje bulunamadı', 404)),
+      );
+    });
+
     test('olmayan proje "Proje bulunamadı" verir', () async {
       final servis = ApiProjectService(_client({}));
 

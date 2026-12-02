@@ -1,6 +1,7 @@
 import '../models/project.dart';
 import '../models/sprint.dart';
 import '../models/task.dart';
+import '../models/user.dart';
 
 /// Sahte modda (`USE_MOCK_DATA=true`) kullanılan örnek veri. Web'deki demo
 /// verisiyle aynı projeler, sprintler ve görevler.
@@ -26,6 +27,30 @@ class SampleData {
   static const _burcu = (id: 'burcu', name: 'Burcu Soyuğur');
   static const _esra = (id: 'esra', name: 'Esra Meriç Topaktaş');
   static const _erkim = (id: 'erkim', name: 'Erkim Berk Ünsal');
+
+  /// Projenin üyeleri (ekip). Sahte modda her projede aynı kişiler üyedir.
+  static const List<User> users = [
+    User(
+      id: demoUserId,
+      email: 'admin@agilehub.local',
+      firstName: 'Demo',
+      lastName: 'Kullanıcı',
+    ),
+    User(id: 'gozde', email: 'gozde@agilehub.local', firstName: 'Gözde', lastName: 'Sarı'),
+    User(id: 'burcu', email: 'burcu@agilehub.local', firstName: 'Burcu', lastName: 'Soyuğur'),
+    User(
+      id: 'esra',
+      email: 'esra@agilehub.local',
+      firstName: 'Esra',
+      lastName: 'Meriç Topaktaş',
+    ),
+    User(
+      id: 'erkim',
+      email: 'erkim@agilehub.local',
+      firstName: 'Erkim',
+      lastName: 'Berk Ünsal',
+    ),
+  ];
 
   /// Web'deki demo verisinde olduğu gibi projeleri yönetici oluşturur; sahte
   /// modda yönetici, giriş yapan demo kullanıcısıdır.

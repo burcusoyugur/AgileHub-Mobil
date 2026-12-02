@@ -20,6 +20,22 @@ void main() {
       }
     });
 
+    test('üyeleri döner', () async {
+      final members = await projects.getMembers(1);
+
+      expect(members, SampleData.users);
+      expect(members.map((u) => u.firstName), contains('Gözde'));
+    });
+
+    test('olmayan projenin üyeleri için 404 fırlatır', () async {
+      await expectLater(
+        projects.getMembers(999),
+        throwsA(
+          isA<ApiException>().having((e) => e.isNotFound, 'isNotFound', true),
+        ),
+      );
+    });
+
     test('olmayan proje için 404 fırlatır', () async {
       await expectLater(
         projects.getProject(999),

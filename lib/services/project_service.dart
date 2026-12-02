@@ -1,4 +1,5 @@
 import '../models/project.dart';
+import '../models/user.dart';
 
 /// Projeleri getiren servis.
 ///
@@ -11,4 +12,8 @@ abstract class ProjectService {
 
   /// Proje yoksa ya da kullanıcı üyesi değilse `ApiException` fırlatır.
   Future<Project> getProject(int id);
+
+  /// Projenin üyeleri (görevde "Atanan kişi" listesi için). Proje yoksa ya da
+  /// kullanıcı üyesi değilse `ApiException` fırlatır.
+  Future<List<User>> getMembers(int projectId);
 }

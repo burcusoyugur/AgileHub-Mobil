@@ -1,5 +1,6 @@
 import '../data/sample_data.dart';
 import '../models/project.dart';
+import '../models/user.dart';
 import 'api_exception.dart';
 import 'project_service.dart';
 
@@ -26,5 +27,12 @@ class MockProjectService implements ProjectService {
       if (project.id == id) return project;
     }
     throw const ApiException('Proje bulunamadı', statusCode: 404);
+  }
+
+  @override
+  Future<List<User>> getMembers(int projectId) async {
+    await Future.delayed(delay);
+    await getProject(projectId); // Proje yoksa 404 fırlatır.
+    return SampleData.users;
   }
 }
