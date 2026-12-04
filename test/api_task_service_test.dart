@@ -248,4 +248,151 @@ void main() {
       );
     });
   });
+
+  group('ApiTaskService ekleme, düzenleme, silme', () {
+    /// İsteklere sırayla [cevaplar]daki (durum kodu, gövde) ile cevap veren,
+    /// istekleri [istekler]e kaydeden sahte sunucu.
+    ApiTaskService sirali(
+      List<(int, Object?)> cevaplar, {
+      required List<http.Request> istekler,
+    }) => ApiTaskService(
+      ApiClient(
+        tokenProvider: () => 'token',
+        baseUrl: _baseUrl,
+        httpClient: MockClient((request) async {
+          istekler.add(request);
+          final (kod, govde) = cevaplar[istekler.length - 1];
+          return http.Response.bytes(
+            govde == null ? const [] : utf8.encode(jsonEncode(govde)),
+            kod,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }),
+      ),
+    );
+
+    test('createTask POST gövdesini API alan adlarıyla gönderir', () async {
+      final istekler = <http.Request>[];
+
+      final gorev =
+          await sirali([
+            (201, _gorev(40, sprintId: null, oncelik: 'Yuksek')),
+          ], istekler: istekler).createTask(
+            1,
+            title: 'Yeni görev',
+            description: 'Açıklama',
+            priority: TaskPriority.high,
+            storyPoints: 5,
+            assignedUserId: 'gozde',
+          );
+
+      final istek = istekler.single;
+      expect(istek.method, 'POST');
+      expect(istek.url.path, '/api/projeler/1/gorevler');
+      expect(jsonDecode(istek.body), {
+        'baslik': 'Yeni görev',
+        'aciklama': 'Açıklama',
+        'oncelik': 'Yuksek',
+        'storyPoint': 5,
+        'atananKullaniciId': 'gozde',
+      });
+      expect(gorev.id, 40);
+      expect(gorev.sprintId, isNull);
+    });
+
+    test(
+      'sprintId verilince POST ardından PATCH .../sprint gönderir',
+      () async {
+        final istekler = <http.Request>[];
+
+        final gorev =
+            await sirali([
+              (201, _gorev(41, sprintId: null)),
+              (200, _gorev(41, sprintId: 3)),
+            ], istekler: istekler).createTask(
+              1,
+              title: 'Sprint görevi',
+              priority: TaskPriority.medium,
+              sprintId: 3,
+            );
+
+        expect(istekler.map((r) => '${r.method} ${r.url.path}').toList(), [
+          'POST /api/projeler/1/gorevler',
+          'PATCH /api/gorevler/41/sprint',
+        ]);
+        expect(jsonDecode(istekler[1].body), {'sprintId': 3});
+        expect(gorev.sprintId, 3);
+      },
+    );
+
+    test('createTask 400: sunucunun Türkçe mesajı gösterilir', () async {
+      await expectLater(
+        sirali([
+          (400, {'detail': 'Başlık zorunludur.'}),
+        ], istekler: []).createTask(1, title: '', priority: TaskPriority.low),
+        throwsA(_apiException('Başlık zorunludur.', 400)),
+      );
+    });
+
+    test('createTask 404: "Proje bulunamadı" verir', () async {
+      await expectLater(
+        sirali([
+          (404, null),
+        ], istekler: []).createTask(99, title: 'X', priority: TaskPriority.low),
+        throwsA(_apiException('Proje bulunamadı', 404)),
+      );
+    });
+
+    test('updateTask PUT gövdesinde durumu da gönderir', () async {
+      final istekler = <http.Request>[];
+      final gorev = Task.fromJson(_gorev(7));
+
+      await sirali([
+        (200, _gorev(7, durum: 'Test')),
+      ], istekler: istekler).updateTask(
+        gorev.copyWith(
+          title: 'Yeni başlık',
+          status: TaskStatus.testing,
+          priority: TaskPriority.critical,
+        ),
+      );
+
+      final istek = istekler.single;
+      expect(istek.method, 'PUT');
+      expect(istek.url.path, '/api/gorevler/7');
+      expect(jsonDecode(istek.body), {
+        'baslik': 'Yeni başlık',
+        'aciklama': null,
+        'oncelik': 'Kritik',
+        'durum': 'Test',
+        'storyPoint': 5,
+        'atananKullaniciId': 'kullanici-1',
+      });
+    });
+
+    test('updateTask 404: "Görev bulunamadı" verir', () async {
+      await expectLater(
+        sirali([
+          (404, null),
+        ], istekler: []).updateTask(Task.fromJson(_gorev(7))),
+        throwsA(_apiException('Görev bulunamadı', 404)),
+      );
+    });
+
+    test('deleteTask DELETE gönderir, 204 başarılıdır', () async {
+      final istekler = <http.Request>[];
+
+      await sirali([(204, null)], istekler: istekler).deleteTask(7);
+
+      expect(istekler.single.method, 'DELETE');
+      expect(istekler.single.url.path, '/api/gorevler/7');
+    });
+
+    test('deleteTask 404: "Görev bulunamadı" verir', () async {
+      await expectLater(
+        sirali([(404, null)], istekler: []).deleteTask(7),
+        throwsA(_apiException('Görev bulunamadı', 404)),
+      );
+    });
+  });
 }
