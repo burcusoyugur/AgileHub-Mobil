@@ -127,4 +127,112 @@ void main() {
       );
     });
   });
+
+  group('MockTaskService ekleme, düzenleme, silme', () {
+    tearDown(MockTaskService.resetStatusOverrides);
+
+    test(
+      'eklenen görev sprintte ve projede görünür, id 10000den başlar',
+      () async {
+        final yeni = await service.createTask(
+          1,
+          title: '  Yeni görev  ',
+          priority: TaskPriority.high,
+          storyPoints: 5,
+          assignedUserId: 'gozde',
+          sprintId: 3,
+        );
+
+        expect(yeni.id, greaterThanOrEqualTo(10000));
+        expect(yeni.title, 'Yeni görev');
+        expect(yeni.status, TaskStatus.todo);
+        expect(yeni.assignedUserName, 'Gözde Sarı');
+        expect(
+          (await service.getSprintTasks(3)).map((t) => t.id),
+          contains(yeni.id),
+        );
+        expect((await service.getTask(yeni.id)).title, 'Yeni görev');
+      },
+    );
+
+    test('sprint verilmezse görev backlogda başlar', () async {
+      final yeni = await service.createTask(
+        1,
+        title: 'Backlog görevi',
+        priority: TaskPriority.low,
+      );
+
+      final backlog = await service.getProjectTasks(1, backlogOnly: true);
+      expect(backlog.map((t) => t.id), contains(yeni.id));
+    });
+
+    test('kurallara uymayan görev eklenmez', () async {
+      await expectLater(
+        service.createTask(1, title: '   ', priority: TaskPriority.low),
+        throwsA(_apiException('Başlık boş olamaz', 400)),
+      );
+      await expectLater(
+        service.createTask(
+          1,
+          title: 'X',
+          priority: TaskPriority.low,
+          storyPoints: 101,
+        ),
+        throwsA(_apiException('Story point 0 ile 100 arasında olmalı', 400)),
+      );
+      await expectLater(
+        service.createTask(999, title: 'X', priority: TaskPriority.low),
+        throwsA(_apiException('Proje bulunamadı', 404)),
+      );
+    });
+
+    test('düzenleme durumu da değiştirir, sprint aynı kalır', () async {
+      final ilk = SampleData.tasks.firstWhere((t) => t.sprintId == 3);
+      await service.updateStatus(ilk.id, TaskStatus.done);
+
+      final guncel = await service.updateTask(
+        ilk.copyWith(title: 'Değişti', status: TaskStatus.testing),
+      );
+
+      expect(guncel.sprintId, ilk.sprintId);
+      final okunan = await service.getTask(ilk.id);
+      expect(okunan.title, 'Değişti');
+      // Formdaki durum panodaki eski değişikliğin yerini alır.
+      expect(okunan.status, TaskStatus.testing);
+    });
+
+    test('silinen görev hiçbir listede görünmez', () async {
+      final ilk = SampleData.tasks.firstWhere((t) => t.sprintId == 3);
+
+      await service.deleteTask(ilk.id);
+
+      expect(
+        (await service.getSprintTasks(3)).map((t) => t.id),
+        isNot(contains(ilk.id)),
+      );
+      await expectLater(
+        service.getTask(ilk.id),
+        throwsA(_apiException('Görev bulunamadı', 404)),
+      );
+      await expectLater(
+        service.deleteTask(ilk.id),
+        throwsA(_apiException('Görev bulunamadı', 404)),
+      );
+    });
+
+    test('resetStatusOverrides bütün değişiklikleri siler', () async {
+      final yeni = await service.createTask(
+        1,
+        title: 'Geçici',
+        priority: TaskPriority.low,
+      );
+
+      MockTaskService.resetStatusOverrides();
+
+      await expectLater(
+        service.getTask(yeni.id),
+        throwsA(_apiException('Görev bulunamadı', 404)),
+      );
+    });
+  });
 }

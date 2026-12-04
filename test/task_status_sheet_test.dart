@@ -59,6 +59,23 @@ class _FakeTaskService implements TaskService {
   }
 
   @override
+  Future<Task> createTask(
+    int projectId, {
+    required String title,
+    String? description,
+    required TaskPriority priority,
+    int? storyPoints,
+    String? assignedUserId,
+    int? sprintId,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<Task> updateTask(Task task) => throw UnimplementedError();
+
+  @override
+  Future<void> deleteTask(int taskId) => throw UnimplementedError();
+
+  @override
   Future<List<Task>> getSprintTasks(int sprintId) => throw UnimplementedError();
 
   @override
