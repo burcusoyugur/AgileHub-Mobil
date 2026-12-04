@@ -19,4 +19,27 @@ abstract class TaskService {
   /// Görev yoksa (404), kullanıcı üye değilse (403) ya da durum geçersizse
   /// (400) `ApiException` fırlatır.
   Future<Task> updateStatus(int taskId, TaskStatus status);
+
+  /// Yeni görev ekler ve eklenen görevi döndürür. [sprintId] verilirse görev
+  /// o sprinte de atanır; verilmezse backlog'da kalır.
+  ///
+  /// Proje yoksa (404), kullanıcı üye değilse (403) ya da bilgiler geçersizse
+  /// (400, sunucunun Türkçe mesajıyla) `ApiException` fırlatır.
+  Future<Task> createTask(
+    int projectId, {
+    required String title,
+    String? description,
+    required TaskPriority priority,
+    int? storyPoints,
+    String? assignedUserId,
+    int? sprintId,
+  });
+
+  /// Görevin başlık, açıklama, öncelik, durum, story point ve atanan kişisini
+  /// günceller ve güncel görevi döndürür. Sprint değişmez.
+  Future<Task> updateTask(Task task);
+
+  /// Görevi siler. Görev yoksa (404) ya da kullanıcı üye değilse (403)
+  /// `ApiException` fırlatır.
+  Future<void> deleteTask(int taskId);
 }
