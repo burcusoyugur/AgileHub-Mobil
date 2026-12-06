@@ -9,6 +9,7 @@ import '../services/sprint_service.dart';
 import '../services/task_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
+import '../widgets/comment_section.dart';
 import '../widgets/sprint_status_chip.dart';
 import '../widgets/state_views.dart';
 import '../widgets/task_card.dart';
@@ -25,8 +26,7 @@ class _TaskDetailData {
 }
 
 /// Görevle ilgili her şeyin görüldüğü ekran: bilgiler, durum değiştirme,
-/// düzenlemeye geçiş. (Silme ve yorumlar bu hafta Esra'nın `deleteTask`'ı ve
-/// Erkim'in `CommentSection`'ı birleşince eklenecek.)
+/// düzenlemeye geçiş, silme ve yorumlar (`CommentSection`).
 class TaskDetailScreen extends StatefulWidget {
   final String projectId;
   final String taskId;
@@ -46,6 +46,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
 
   /// Durum değiştirilince ekrandaki görev; yeniden yüklemede sıfırlanır.
   Task? _changedTask;
+
+  /// Yorumlar bölümü kendi verisini yükler; aşağı çekip yenileyince o da
+  /// yeniden yüklensin diye anahtarı bu sayıyla değişir.
+  int _reloadCount = 0;
+
+  /// Silme sürerken düğme tekrar basılamasın.
+  bool _deleting = false;
 
   @override
   void initState() {
@@ -86,6 +93,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   void _reload() {
     setState(() {
       _changedTask = null;
+      _reloadCount++;
       _future = _load();
     });
   }
@@ -94,6 +102,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     final future = _load();
     setState(() {
       _changedTask = null;
+      _reloadCount++;
       _future = future;
     });
     try {
@@ -111,6 +120,50 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   /// Geri dönünce pano görevin sprintini açsın (backlog'daysa varsayılan sprint).
   void _goBack(Task? task) {
     context.go('/projects/${widget.projectId}/board', extra: task?.sprintId);
+  }
+
+  /// Onay alınca görevi siler ve panoya döner; hata olursa ekranda kalır.
+  Future<void> _deleteTask(Task task) async {
+    final service = context.read<TaskService>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Görevi sil'),
+        content: Text(
+          '"${task.title}" görevi ve yorumları silinsin mi? '
+          'Bu işlem geri alınamaz.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Vazgeç'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: const Text('Sil'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    // Ekran panoya geçince bu context kalkar; bildirim ve yönlendirme önceden alınır.
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    setState(() => _deleting = true);
+    try {
+      await service.deleteTask(task.id);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Görev silindi')));
+      router.go('/projects/${widget.projectId}/board', extra: task.sprintId);
+    } catch (e) {
+      if (mounted) setState(() => _deleting = false);
+      showErrorSnackBarOn(messenger, e);
+    }
   }
 
   @override
@@ -131,6 +184,12 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                   onPressed: () => context.go(
                     '/projects/${widget.projectId}/task/${task.id}/edit',
                   ),
+                ),
+              if (task != null)
+                IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  tooltip: 'Görevi sil',
+                  onPressed: _deleting ? null : () => _deleteTask(task),
                 ),
             ],
           ),
@@ -175,8 +234,11 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
           _DescriptionCard(description: shownTask.description),
           const SizedBox(height: 12),
           _InfoCard(task: shownTask, sprint: snapshot.data!.sprint),
-          // Yorumlar (Erkim, hafta6/yorumlar) birleşince buraya:
-          // CommentSection(taskId: shownTask.id),
+          const SizedBox(height: 24),
+          CommentSection(
+            key: ValueKey('yorumlar-${shownTask.id}-$_reloadCount'),
+            taskId: shownTask.id,
+          ),
         ],
       ),
     );
