@@ -168,7 +168,10 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
         ),
         body: _buildBody(),
         floatingActionButton: FloatingActionButton(
-          onPressed: () => context.go('/projects/${widget.projectId}/task/new'),
+          onPressed: () => context.go(
+            '/projects/${widget.projectId}/task/new',
+            extra: _sprintId,
+          ),
           child: const Icon(Icons.add),
         ),
       ),

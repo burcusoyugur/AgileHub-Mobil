@@ -57,6 +57,13 @@ GoRouter createRouter(AuthProvider auth) => GoRouter(
       builder: (context, state) =>
           TaskBoardScreen(projectId: state.pathParameters['projectId']!),
     ),
+    // 'task/new', 'task/:taskId'dan önce olmalı: go_router ilk eşleşen rotayı
+    // seçer, yoksa "new" görev kimliği sanılır.
+    GoRoute(
+      path: '/projects/:projectId/task/new',
+      builder: (context, state) =>
+          TaskFormScreen(projectId: state.pathParameters['projectId']!),
+    ),
     GoRoute(
       path: '/projects/:projectId/task/:taskId',
       builder: (context, state) => TaskDetailScreen(
@@ -70,11 +77,6 @@ GoRouter createRouter(AuthProvider auth) => GoRouter(
         projectId: state.pathParameters['projectId']!,
         taskId: state.pathParameters['taskId'],
       ),
-    ),
-    GoRoute(
-      path: '/projects/:projectId/task/new',
-      builder: (context, state) =>
-          TaskFormScreen(projectId: state.pathParameters['projectId']!),
     ),
     GoRoute(
       path: '/my-tasks',

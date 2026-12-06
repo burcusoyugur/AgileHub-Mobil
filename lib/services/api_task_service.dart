@@ -7,7 +7,9 @@ import 'task_service.dart';
 ///
 /// Uçlar: `GET /api/sprintler/{id}/gorevler`,
 /// `GET /api/projeler/{projeId}/gorevler?sadeceBacklog=`,
-/// `GET /api/gorevler/{id}`, `PATCH /api/gorevler/{id}/durum`.
+/// `GET /api/gorevler/{id}`, `PATCH /api/gorevler/{id}/durum`,
+/// `POST /api/projeler/{projeId}/gorevler`, `PATCH /api/gorevler/{id}/sprint`,
+/// `PUT /api/gorevler/{id}`, `DELETE /api/gorevler/{id}`.
 class ApiTaskService implements TaskService {
   final ApiClient _client;
 
@@ -71,6 +73,80 @@ class ApiTaskService implements TaskService {
         'durum': status.apiValue,
       });
       return Task.fromJson(json as Map<String, dynamic>);
+    } on ApiException catch (e) {
+      if (e.isNotFound) {
+        throw const ApiException('Görev bulunamadı', statusCode: 404);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Task> createTask(
+    int projectId, {
+    required String title,
+    String? description,
+    required TaskPriority priority,
+    int? storyPoints,
+    String? assignedUserId,
+    int? sprintId,
+  }) async {
+    final Task created;
+    try {
+      final json = await _client.post('/api/projeler/$projectId/gorevler', {
+        'baslik': title,
+        'aciklama': description,
+        'oncelik': priority.apiValue,
+        'storyPoint': storyPoints,
+        'atananKullaniciId': assignedUserId,
+      });
+      created = Task.fromJson(json as Map<String, dynamic>);
+    } on ApiException catch (e) {
+      if (e.isNotFound) {
+        throw const ApiException('Proje bulunamadı', statusCode: 404);
+      }
+      rethrow;
+    }
+    if (sprintId == null) return created;
+
+    // API yeni görevi her zaman backlog'a ekler; sprint ayrı istekle atanır.
+    try {
+      final json = await _client.patch('/api/gorevler/${created.id}/sprint', {
+        'sprintId': sprintId,
+      });
+      return Task.fromJson(json as Map<String, dynamic>);
+    } on ApiException catch (e) {
+      if (e.isNotFound) {
+        throw const ApiException('Görev bulunamadı', statusCode: 404);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Task> updateTask(Task task) async {
+    try {
+      final json = await _client.put('/api/gorevler/${task.id}', {
+        'baslik': task.title,
+        'aciklama': task.description,
+        'oncelik': task.priority.apiValue,
+        'durum': task.status.apiValue,
+        'storyPoint': task.storyPoints,
+        'atananKullaniciId': task.assignedUserId,
+      });
+      return Task.fromJson(json as Map<String, dynamic>);
+    } on ApiException catch (e) {
+      if (e.isNotFound) {
+        throw const ApiException('Görev bulunamadı', statusCode: 404);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> deleteTask(int taskId) async {
+    try {
+      await _client.delete('/api/gorevler/$taskId');
     } on ApiException catch (e) {
       if (e.isNotFound) {
         throw const ApiException('Görev bulunamadı', statusCode: 404);

@@ -18,14 +18,51 @@ class MockTaskService implements TaskService {
   /// [SampleData] hiç değişmez.
   static final Map<int, TaskStatus> _statusOverrides = {};
 
-  /// Testler birbirini etkilemesin diye değişiklikleri siler.
-  @visibleForTesting
-  static void resetStatusOverrides() => _statusOverrides.clear();
+  /// Sahte modda eklenen ve düzenlenen görevler (görev id → görevin son hâli).
+  static final Map<int, Task> _edits = {};
 
-  /// Görev için yapılmış bir durum değişikliği varsa onu uygular.
+  /// Sahte modda silinen görevlerin id'leri.
+  static final Set<int> _deleted = {};
+
+  /// Eklenen görevlerin id'leri örnek veriyle karışmasın diye buradan başlar.
+  static const int _firstNewId = 10000;
+  static int _nextId = _firstNewId;
+
+  /// Testler birbirini etkilemesin diye sahte moddaki bütün değişiklikleri
+  /// (durum, ekleme, düzenleme, silme) siler.
+  @visibleForTesting
+  static void resetStatusOverrides() {
+    _statusOverrides.clear();
+    _edits.clear();
+    _deleted.clear();
+    _nextId = _firstNewId;
+  }
+
+  /// Görevin düzenlenmiş hâlini ve sonradan yapılmış durum değişikliğini
+  /// uygular.
   Task _withOverride(Task task) {
+    final edited = _edits[task.id] ?? task;
     final status = _statusOverrides[task.id];
-    return status == null ? task : task.copyWith(status: status);
+    return status == null ? edited : edited.copyWith(status: status);
+  }
+
+  /// Silinmemiş bütün görevler: önce örnek veri, sonra sahte modda eklenenler.
+  Iterable<Task> get _allTasks sync* {
+    for (final task in SampleData.tasks) {
+      if (!_deleted.contains(task.id)) yield _withOverride(task);
+    }
+    for (final task in _edits.values) {
+      if (task.id >= _firstNewId && !_deleted.contains(task.id)) {
+        yield _withOverride(task);
+      }
+    }
+  }
+
+  Task _find(int id) {
+    for (final task in _allTasks) {
+      if (task.id == id) return task;
+    }
+    throw const ApiException('Görev bulunamadı', statusCode: 404);
   }
 
   @override
@@ -35,10 +72,7 @@ class MockTaskService implements TaskService {
     if (!SampleData.sprints.any((s) => s.id == sprintId)) {
       throw const ApiException('Sprint bulunamadı', statusCode: 404);
     }
-    return SampleData.tasks
-        .where((t) => t.sprintId == sprintId)
-        .map(_withOverride)
-        .toList();
+    return _allTasks.where((t) => t.sprintId == sprintId).toList();
   }
 
   @override
@@ -50,33 +84,130 @@ class MockTaskService implements TaskService {
     if (!SampleData.projects.any((p) => p.id == projectId)) {
       throw const ApiException('Proje bulunamadı', statusCode: 404);
     }
-    return SampleData.tasks
+    return _allTasks
         .where(
           (t) =>
               t.projectId == projectId && (!backlogOnly || t.sprintId == null),
         )
-        .map(_withOverride)
         .toList();
   }
 
   @override
   Future<Task> getTask(int id) async {
     await Future.delayed(delay);
-    for (final task in SampleData.tasks) {
-      if (task.id == id) return _withOverride(task);
-    }
-    throw const ApiException('Görev bulunamadı', statusCode: 404);
+    return _find(id);
   }
 
   @override
   Future<Task> updateStatus(int taskId, TaskStatus status) async {
     await Future.delayed(delay);
-    for (final task in SampleData.tasks) {
-      if (task.id == taskId) {
-        _statusOverrides[taskId] = status;
-        return task.copyWith(status: status);
-      }
+    final task = _find(taskId);
+    _statusOverrides[taskId] = status;
+    return task.copyWith(status: status);
+  }
+
+  @override
+  Future<Task> createTask(
+    int projectId, {
+    required String title,
+    String? description,
+    required TaskPriority priority,
+    int? storyPoints,
+    String? assignedUserId,
+    int? sprintId,
+  }) async {
+    await Future.delayed(delay);
+    if (!SampleData.projects.any((p) => p.id == projectId)) {
+      throw const ApiException('Proje bulunamadı', statusCode: 404);
     }
-    throw const ApiException('Görev bulunamadı', statusCode: 404);
+    _checkRules(title, storyPoints);
+    if (sprintId != null &&
+        !SampleData.sprints.any(
+          (s) => s.id == sprintId && s.projectId == projectId,
+        )) {
+      throw const ApiException('Sprint bu projeye ait değil', statusCode: 400);
+    }
+
+    final task = Task(
+      id: _nextId++,
+      projectId: projectId,
+      sprintId: sprintId,
+      title: title.trim(),
+      description: _blankToNull(description),
+      status: TaskStatus.todo,
+      priority: priority,
+      storyPoints: storyPoints,
+      assignedUserId: assignedUserId,
+      assignedUserName: _userName(assignedUserId),
+      createdAt: DateTime.now(),
+    );
+    _edits[task.id] = task;
+    return task;
+  }
+
+  @override
+  Future<Task> updateTask(Task task) async {
+    await Future.delayed(delay);
+    final current = _find(task.id);
+    _checkRules(task.title, task.storyPoints);
+
+    // Sprint, proje ve oluşturulma tarihi formdan değişmez.
+    final updated = Task(
+      id: current.id,
+      projectId: current.projectId,
+      sprintId: current.sprintId,
+      title: task.title.trim(),
+      description: _blankToNull(task.description),
+      status: task.status,
+      priority: task.priority,
+      storyPoints: task.storyPoints,
+      assignedUserId: task.assignedUserId,
+      assignedUserName: _userName(task.assignedUserId),
+      createdAt: current.createdAt,
+    );
+    _edits[task.id] = updated;
+    // Formdaki durum, daha önce panodan yapılan değişikliğin yerini alır.
+    _statusOverrides.remove(task.id);
+    return updated;
+  }
+
+  @override
+  Future<void> deleteTask(int taskId) async {
+    await Future.delayed(delay);
+    _find(taskId);
+    _deleted.add(taskId);
+  }
+
+  /// Web'deki sunucu kurallarının aynısı.
+  static void _checkRules(String title, int? storyPoints) {
+    final trimmed = title.trim();
+    if (trimmed.isEmpty) {
+      throw const ApiException('Başlık boş olamaz', statusCode: 400);
+    }
+    if (trimmed.length > 300) {
+      throw const ApiException(
+        'Başlık en fazla 300 karakter olabilir',
+        statusCode: 400,
+      );
+    }
+    if (storyPoints != null && (storyPoints < 0 || storyPoints > 100)) {
+      throw const ApiException(
+        'Story point 0 ile 100 arasında olmalı',
+        statusCode: 400,
+      );
+    }
+  }
+
+  static String? _blankToNull(String? text) {
+    final trimmed = text?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+  }
+
+  static String? _userName(String? userId) {
+    if (userId == null) return null;
+    for (final user in SampleData.users) {
+      if (user.id == userId) return user.fullName;
+    }
+    return null;
   }
 }
