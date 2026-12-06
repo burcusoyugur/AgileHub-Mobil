@@ -5,10 +5,13 @@ import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'routes/app_router.dart';
 import 'services/api_client.dart';
+import 'services/api_comment_service.dart';
 import 'services/api_config.dart';
 import 'services/api_project_service.dart';
 import 'services/api_sprint_service.dart';
 import 'services/api_task_service.dart';
+import 'services/comment_service.dart';
+import 'services/mock_comment_service.dart';
 import 'services/mock_project_service.dart';
 import 'services/mock_sprint_service.dart';
 import 'services/mock_task_service.dart';
@@ -92,6 +95,11 @@ class _AgileHubAppState extends State<AgileHubApp> {
           create: (_) => ApiConfig.useMockData
               ? const MockTaskService()
               : ApiTaskService(_apiClient),
+        ),
+        Provider<CommentService>(
+          create: (_) => ApiConfig.useMockData
+              ? const MockCommentService()
+              : ApiCommentService(_apiClient),
         ),
       ],
       child: MaterialApp.router(
