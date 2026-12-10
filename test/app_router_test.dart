@@ -29,4 +29,8 @@ void main() {
       '/projects/:projectId/task/:taskId/edit',
     );
   });
+
+  test('"Tüm görevler" adresi proje görevleri ekranını açar', () {
+    expect(matchedPath('/projects/1/tasks'), '/projects/:projectId/tasks');
+  });
 }
