@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agilehub_mobil/data/sample_data.dart';
 import 'package:agilehub_mobil/models/task.dart';
+import 'package:agilehub_mobil/models/task_filter.dart';
 import 'package:agilehub_mobil/services/api_exception.dart';
 import 'package:agilehub_mobil/services/mock_task_service.dart';
 
@@ -54,6 +55,48 @@ void main() {
         service.getProjectTasks(999),
         throwsA(_apiException('Proje bulunamadı', 404)),
       );
+    });
+
+    test('filtreyi TaskFilter.matches ile uygular', () async {
+      const filtre = TaskFilter(query: 'GİRİŞ', priority: TaskPriority.high);
+
+      final result = await service.getProjectTasks(1, filter: filtre);
+
+      final beklenen = SampleData.tasks
+          .where((t) => t.projectId == 1 && filtre.matches(t))
+          .map((t) => t.id);
+      expect(result, isNotEmpty);
+      expect(result.map((t) => t.id), beklenen);
+      expect(
+        result.every(
+          (t) =>
+              t.priority == TaskPriority.high &&
+              '${t.title} ${t.description}'.toLowerCase().contains('giriş'),
+        ),
+        isTrue,
+      );
+    });
+
+    test('backlogOnly filtreyle birleşir', () async {
+      final result = await service.getProjectTasks(
+        1,
+        backlogOnly: true,
+        filter: const TaskFilter(status: TaskStatus.todo),
+      );
+
+      expect(
+        result.every((t) => t.sprintId == null && t.status == TaskStatus.todo),
+        isTrue,
+      );
+    });
+
+    test('eşleşen görev yoksa boş liste döner', () async {
+      final result = await service.getProjectTasks(
+        1,
+        filter: const TaskFilter(query: 'bu metin hiçbir görevde yok'),
+      );
+
+      expect(result, isEmpty);
     });
 
     test('tek görevi getirir', () async {

@@ -1,4 +1,5 @@
 import '../models/task.dart';
+import '../models/task_filter.dart';
 
 /// Görevleri getiren servis. Hata durumunda `ApiException` fırlatılır.
 abstract class TaskService {
@@ -6,9 +7,17 @@ abstract class TaskService {
   /// `ApiException` fırlatır.
   Future<List<Task>> getSprintTasks(int sprintId);
 
-  /// Projenin görevleri. [backlogOnly] true ise yalnızca sprinte atanmamış
-  /// görevler gelir.
-  Future<List<Task>> getProjectTasks(int projectId, {bool backlogOnly = false});
+  /// Projenin görevleri; [filter] ile arama ve süzme sunucuda yapılır.
+  /// [backlogOnly] (eski kullanım) ya da `filter.backlogOnly` true ise
+  /// yalnızca sprinte atanmamış görevler gelir.
+  ///
+  /// Proje yoksa (404), kullanıcı üye değilse (403) ya da filtre geçersizse
+  /// (400, sunucunun Türkçe mesajıyla) `ApiException` fırlatır.
+  Future<List<Task>> getProjectTasks(
+    int projectId, {
+    bool backlogOnly = false,
+    TaskFilter filter = TaskFilter.none,
+  });
 
   /// Görev yoksa ya da kullanıcı projenin üyesi değilse `ApiException`
   /// fırlatır.
