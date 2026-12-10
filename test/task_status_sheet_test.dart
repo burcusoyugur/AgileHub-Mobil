@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agilehub_mobil/models/task.dart';
+import 'package:agilehub_mobil/models/task_filter.dart';
 import 'package:agilehub_mobil/services/api_exception.dart';
 import 'package:agilehub_mobil/services/task_service.dart';
 import 'package:agilehub_mobil/widgets/task_status_sheet.dart';
@@ -82,10 +83,18 @@ class _FakeTaskService implements TaskService {
   Future<List<Task>> getProjectTasks(
     int projectId, {
     bool backlogOnly = false,
+    TaskFilter filter = TaskFilter.none,
   }) => throw UnimplementedError();
 
   @override
   Future<Task> getTask(int id) => throw UnimplementedError();
+
+  @override
+  Future<List<Task>> getMyTasks({
+    TaskStatus? status,
+    int? projectId,
+    bool openOnly = true,
+  }) => throw UnimplementedError();
 }
 
 /// Panoyu taklit eder: görevin durumunu yazar; "Aç" düğmesi (kart) yalnızca

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'package:agilehub_mobil/models/project.dart';
 import 'package:agilehub_mobil/models/task.dart';
+import 'package:agilehub_mobil/models/task_filter.dart';
 import 'package:agilehub_mobil/models/user.dart';
 import 'package:agilehub_mobil/screens/task_form_screen.dart';
 import 'package:agilehub_mobil/services/api_exception.dart';
@@ -92,11 +93,19 @@ class _FakeTaskService implements TaskService {
   Future<List<Task>> getProjectTasks(
     int projectId, {
     bool backlogOnly = false,
+    TaskFilter filter = TaskFilter.none,
   }) => throw UnimplementedError();
 
   @override
   Future<Task> updateStatus(int taskId, TaskStatus status) =>
       throw UnimplementedError();
+
+  @override
+  Future<List<Task>> getMyTasks({
+    TaskStatus? status,
+    int? projectId,
+    bool openOnly = true,
+  }) => throw UnimplementedError();
 }
 
 class _FakeProjectService implements ProjectService {

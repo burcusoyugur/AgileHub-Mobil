@@ -126,6 +126,15 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           _ProjectHeader(project: data.project),
           const SizedBox(height: 12),
           _SprintStats(sprints: data.sprints),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+            ),
+            onPressed: () => context.go('/projects/${widget.projectId}/tasks'),
+            icon: const Icon(Icons.checklist),
+            label: const Text('Tüm görevler'),
+          ),
           const SizedBox(height: 24),
           const _SectionTitle('Aktif Sprint'),
           const SizedBox(height: 12),

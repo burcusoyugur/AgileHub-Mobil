@@ -78,6 +78,11 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         title: const Text('Projelerim'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.assignment_ind_outlined),
+            tooltip: 'Görevlerim',
+            onPressed: () => context.go('/my-tasks'),
+          ),
+          IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Çıkış Yap',
             // Çıkıştan sonra router'daki redirect /login'e yönlendirir.

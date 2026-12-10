@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/sample_data.dart';
 import '../models/task.dart';
+import '../models/task_filter.dart';
 import 'api_exception.dart';
 import 'task_service.dart';
 
@@ -79,16 +80,15 @@ class MockTaskService implements TaskService {
   Future<List<Task>> getProjectTasks(
     int projectId, {
     bool backlogOnly = false,
+    TaskFilter filter = TaskFilter.none,
   }) async {
     await Future.delayed(delay);
     if (!SampleData.projects.any((p) => p.id == projectId)) {
       throw const ApiException('Proje bulunamadı', statusCode: 404);
     }
+    final effective = backlogOnly ? filter.copyWith(backlogOnly: true) : filter;
     return _allTasks
-        .where(
-          (t) =>
-              t.projectId == projectId && (!backlogOnly || t.sprintId == null),
-        )
+        .where((t) => t.projectId == projectId && effective.matches(t))
         .toList();
   }
 
@@ -169,6 +169,44 @@ class MockTaskService implements TaskService {
     // Formdaki durum, daha önce panodan yapılan değişikliğin yerini alır.
     _statusOverrides.remove(task.id);
     return updated;
+  }
+
+  @override
+  Future<List<Task>> getMyTasks({
+    TaskStatus? status,
+    int? projectId,
+    bool openOnly = true,
+  }) async {
+    await Future.delayed(delay);
+    if (projectId != null &&
+        !SampleData.projects.any((p) => p.id == projectId)) {
+      throw const ApiException('Proje bulunamadı', statusCode: 404);
+    }
+    final tasks = _allTasks.where((t) {
+      if (t.assignedUserId != SampleData.demoUserId) return false;
+      if (projectId != null && t.projectId != projectId) return false;
+      if (status != null) return t.status == status;
+      return !openOnly || t.status != TaskStatus.done;
+    }).toList()..sort(compareMyTasks);
+    return tasks;
+  }
+
+  /// Görevlerim sıralaması; web'deki `/api/gorevlerim` ile aynı.
+  @visibleForTesting
+  static int compareMyTasks(Task a, Task b) {
+    const order = [
+      TaskStatus.inProgress,
+      TaskStatus.testing,
+      TaskStatus.todo,
+      TaskStatus.done,
+    ];
+    final byStatus = order.indexOf(a.status).compareTo(order.indexOf(b.status));
+    if (byStatus != 0) return byStatus;
+    // Öncelik sırası düşükten kritiğe; yüksek öncelik önce gelsin.
+    final byPriority = b.priority.index.compareTo(a.priority.index);
+    if (byPriority != 0) return byPriority;
+    final byDate = a.createdAt.compareTo(b.createdAt);
+    return byDate != 0 ? byDate : a.id.compareTo(b.id);
   }
 
   @override

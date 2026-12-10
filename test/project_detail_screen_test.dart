@@ -23,6 +23,11 @@ Future<GoRouter> _pumpDetail(WidgetTester tester, String projectId) async {
         path: '/projects/:projectId/sprints',
         builder: (context, state) => const Text('Sprint listesi ekranı'),
       ),
+      GoRoute(
+        path: '/projects/:projectId/tasks',
+        builder: (context, state) =>
+            Text('Proje görevleri ekranı ${state.pathParameters['projectId']}'),
+      ),
     ],
   );
   addTearDown(router.dispose);
@@ -97,5 +102,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Sprint listesi ekranı'), findsOneWidget);
+  });
+
+  testWidgets('"Tüm görevler" projenin görev listesine gider', (tester) async {
+    await _pumpDetail(tester, '1');
+
+    final allTasks = find.text('Tüm görevler');
+    await tester.ensureVisible(allTasks);
+    await tester.tap(allTasks);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Proje görevleri ekranı 1'), findsOneWidget);
   });
 }

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'package:agilehub_mobil/models/task.dart';
+import 'package:agilehub_mobil/models/task_filter.dart';
 import 'package:agilehub_mobil/screens/task_board_screen.dart';
 import 'package:agilehub_mobil/services/api_exception.dart';
 import 'package:agilehub_mobil/services/mock_sprint_service.dart';
@@ -59,6 +60,7 @@ class _FakeTaskService implements TaskService {
   Future<List<Task>> getProjectTasks(
     int projectId, {
     bool backlogOnly = false,
+    TaskFilter filter = TaskFilter.none,
   }) => throw UnimplementedError();
 
   @override
@@ -89,6 +91,13 @@ class _FakeTaskService implements TaskService {
 
   @override
   Future<Task> getTask(int id) => throw UnimplementedError();
+
+  @override
+  Future<List<Task>> getMyTasks({
+    TaskStatus? status,
+    int? projectId,
+    bool openOnly = true,
+  }) => throw UnimplementedError();
 }
 
 final _gorevler = [

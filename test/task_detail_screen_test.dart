@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'package:agilehub_mobil/data/sample_data.dart';
 import 'package:agilehub_mobil/models/task.dart';
+import 'package:agilehub_mobil/models/task_filter.dart';
 import 'package:agilehub_mobil/models/user.dart';
 import 'package:agilehub_mobil/providers/auth_provider.dart';
 import 'package:agilehub_mobil/screens/task_detail_screen.dart';
@@ -58,6 +59,7 @@ class _TekGorevServisi implements TaskService {
   Future<List<Task>> getProjectTasks(
     int projectId, {
     bool backlogOnly = false,
+    TaskFilter filter = TaskFilter.none,
   }) => throw UnimplementedError();
 
   @override
@@ -82,6 +84,13 @@ class _TekGorevServisi implements TaskService {
   Future<void> deleteTask(int taskId) async {
     throw const ApiException('Sunucuya ulaşılamadı');
   }
+
+  @override
+  Future<List<Task>> getMyTasks({
+    TaskStatus? status,
+    int? projectId,
+    bool openOnly = true,
+  }) => throw UnimplementedError();
 }
 
 /// Detay ekranını açar; pano ve düzenleme rotaları yalnızca nereye
