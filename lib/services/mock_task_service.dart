@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/sample_data.dart';
 import '../models/task.dart';
+import '../models/task_filter.dart';
 import 'api_exception.dart';
 import 'task_service.dart';
 
@@ -79,16 +80,15 @@ class MockTaskService implements TaskService {
   Future<List<Task>> getProjectTasks(
     int projectId, {
     bool backlogOnly = false,
+    TaskFilter filter = TaskFilter.none,
   }) async {
     await Future.delayed(delay);
     if (!SampleData.projects.any((p) => p.id == projectId)) {
       throw const ApiException('Proje bulunamadı', statusCode: 404);
     }
+    final effective = backlogOnly ? filter.copyWith(backlogOnly: true) : filter;
     return _allTasks
-        .where(
-          (t) =>
-              t.projectId == projectId && (!backlogOnly || t.sprintId == null),
-        )
+        .where((t) => t.projectId == projectId && effective.matches(t))
         .toList();
   }
 
