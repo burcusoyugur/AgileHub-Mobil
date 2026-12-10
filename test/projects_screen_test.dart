@@ -98,6 +98,10 @@ Future<void> _pumpProjects(
         builder: (context, state) =>
             Text('Proje detayı ${state.pathParameters['projectId']}'),
       ),
+      GoRoute(
+        path: '/my-tasks',
+        builder: (context, state) => const Text('Görevlerim ekranı'),
+      ),
     ],
   );
   addTearDown(router.dispose);
@@ -336,5 +340,14 @@ void main() {
     await tester.enterText(find.byType(TextField), 'xyz');
     await tester.pump();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Görevlerim düğmesi Görevlerim ekranını açar', (tester) async {
+    await _pumpProjects(tester);
+
+    await tester.tap(find.byTooltip('Görevlerim'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Görevlerim ekranı'), findsOneWidget);
   });
 }
