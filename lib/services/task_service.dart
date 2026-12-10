@@ -51,4 +51,17 @@ abstract class TaskService {
   /// Görevi siler. Görev yoksa (404) ya da kullanıcı üye değilse (403)
   /// `ApiException` fırlatır.
   Future<void> deleteTask(int taskId);
+
+  /// Giriş yapan kullanıcıya atanmış görevler (yalnızca üyesi olduğu
+  /// projelerden). [status] verilirse [openOnly] yok sayılır; verilmezse
+  /// [openOnly] true iken "Bitti" olmayan görevler gelir. [projectId] verilirse
+  /// yalnızca o projenin görevleri gelir.
+  ///
+  /// Sıralama: Yapılıyor, Test, Yapılacak, Bitti; aynı durumda önce yüksek
+  /// öncelik, sonra eski görev.
+  Future<List<Task>> getMyTasks({
+    TaskStatus? status,
+    int? projectId,
+    bool openOnly = true,
+  });
 }
