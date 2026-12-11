@@ -29,4 +29,15 @@ void main() {
       '/projects/:projectId/task/:taskId/edit',
     );
   });
+
+  test('sprint özeti adresi sprintId sorgu parametresiyle de eşleşir', () {
+    expect(
+      matchedPath('/projects/1/sprint-summary'),
+      '/projects/:projectId/sprint-summary',
+    );
+    expect(
+      matchedPath('/projects/1/sprint-summary?sprintId=5'),
+      '/projects/:projectId/sprint-summary',
+    );
+  });
 }
