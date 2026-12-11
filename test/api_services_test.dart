@@ -156,5 +156,140 @@ void main() {
         throwsA(_apiException('Proje bulunamadı', 404)),
       );
     });
+
+    test('burndown verisini /api/sprintler/{id}/burndown yolundan okur',
+        () async {
+      String? istenenYol;
+      final servis = ApiSprintService(
+        ApiClient(
+          tokenProvider: () => 'token',
+          baseUrl: _baseUrl,
+          httpClient: MockClient((request) async {
+            istenenYol = request.url.path;
+            return http.Response.bytes(
+              utf8.encode(
+                jsonEncode({
+                  'sprintId': 5,
+                  'toplamStoryPoint': 34,
+                  'noktalar': [
+                    {'gun': '2026-12-01T00:00:00', 'ideal': 34.0, 'kalan': 34},
+                    {'gun': '2026-12-02T00:00:00', 'ideal': 0.0, 'kalan': null},
+                  ],
+                }),
+              ),
+              200,
+              headers: {'content-type': 'application/json; charset=utf-8'},
+            );
+          }),
+        ),
+      );
+
+      final burndown = await servis.getBurndown(5);
+
+      expect(istenenYol, '/api/sprintler/5/burndown');
+      expect(burndown.sprintId, 5);
+      expect(burndown.totalStoryPoints, 34);
+      expect(burndown.points.map((p) => p.remaining), [34, null]);
+    });
+
+    test('olmayan sprintin burndown\'ı "Sprint bulunamadı" verir', () async {
+      final servis = ApiSprintService(_client({}));
+
+      await expectLater(
+        servis.getBurndown(999),
+        throwsA(_apiException('Sprint bulunamadı', 404)),
+      );
+    });
+
+    test('üyesi olunmayan sprintin burndown\'ı 403 verir', () async {
+      final servis = ApiSprintService(
+        ApiClient(
+          tokenProvider: () => 'token',
+          baseUrl: _baseUrl,
+          httpClient: MockClient((_) async => http.Response('', 403)),
+        ),
+      );
+
+      await expectLater(
+        servis.getBurndown(3),
+        throwsA(_apiException('Bu kayda erişim yetkin yok', 403)),
+      );
+    });
+
+    test('özeti /api/sprintler/{id}/ozet yolundan okur', () async {
+      String? istenenYol;
+      final servis = ApiSprintService(
+        ApiClient(
+          tokenProvider: () => 'token',
+          baseUrl: _baseUrl,
+          httpClient: MockClient((request) async {
+            istenenYol = request.url.path;
+            return http.Response.bytes(
+              utf8.encode(
+                jsonEncode({
+                  'sprintId': 5,
+                  'ad': 'Sprint 3',
+                  'durum': 'Aktif',
+                  'baslangicTarihi': '2026-12-01T00:00:00',
+                  'bitisTarihi': '2026-12-14T00:00:00',
+                  'toplamGun': 13,
+                  'kalanGun': 5,
+                  'toplamGorev': 8,
+                  'bitenGorev': 3,
+                  'toplamStoryPoint': 34,
+                  'tamamlananStoryPoint': 13,
+                  'ilerlemeYuzdesi': 38,
+                  'durumDagilimi': [
+                    {'durum': 'Yapilacak', 'gorevSayisi': 2, 'storyPoint': 8},
+                  ],
+                  'kisiDagilimi': [
+                    {
+                      'kullaniciId': null,
+                      'adSoyad': 'Atanmamış',
+                      'gorevSayisi': 1,
+                      'storyPoint': 3,
+                      'tamamlananStoryPoint': 0,
+                    },
+                  ],
+                }),
+              ),
+              200,
+              headers: {'content-type': 'application/json; charset=utf-8'},
+            );
+          }),
+        ),
+      );
+
+      final ozet = await servis.getSummary(5);
+
+      expect(istenenYol, '/api/sprintler/5/ozet');
+      expect(ozet.name, 'Sprint 3');
+      expect(ozet.progressPercent, 38);
+      expect(ozet.memberBreakdown.single.name, 'Atanmamış');
+    });
+
+    test('olmayan sprintin özeti "Sprint bulunamadı" verir', () async {
+      final servis = ApiSprintService(_client({}));
+
+      await expectLater(
+        servis.getSummary(999),
+        throwsA(_apiException('Sprint bulunamadı', 404)),
+      );
+    });
+
+    test('üyesi olunmayan sprintin özeti 403 verir', () async {
+      final servis = ApiSprintService(
+        ApiClient(
+          tokenProvider: () => 'token',
+          baseUrl: _baseUrl,
+          httpClient: MockClient((_) async => http.Response('', 403)),
+        ),
+      );
+
+      await expectLater(
+        servis.getSummary(3),
+        throwsA(_apiException('Bu kayda erişim yetkin yok', 403)),
+      );
+    });
   });
 }

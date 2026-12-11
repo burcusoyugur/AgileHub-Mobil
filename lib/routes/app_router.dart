@@ -84,8 +84,10 @@ GoRouter createRouter(AuthProvider auth) => GoRouter(
     ),
     GoRoute(
       path: '/projects/:projectId/sprint-summary',
-      builder: (context, state) =>
-          SprintSummaryScreen(projectId: state.pathParameters['projectId']!),
+      builder: (context, state) => SprintSummaryScreen(
+        projectId: state.pathParameters['projectId']!,
+        sprintId: int.tryParse(state.uri.queryParameters['sprintId'] ?? ''),
+      ),
     ),
   ],
 );

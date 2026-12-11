@@ -2,8 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:agilehub_mobil/models/burndown.dart';
 import 'package:agilehub_mobil/models/project.dart';
 import 'package:agilehub_mobil/models/sprint.dart';
+import 'package:agilehub_mobil/models/sprint_summary.dart';
 import 'package:agilehub_mobil/models/task.dart';
 import 'package:agilehub_mobil/models/user.dart';
 
@@ -191,6 +193,64 @@ void main() {
     });
   });
 
+  group('Burndown.fromJson', () {
+    // GET /api/sprintler/{id}/burndown: ideal sunucudan 34.0 ya da 34 gelebilir,
+    // bugünden sonraki günlerde kalan null.
+    const burndownGovdesi = '''
+      {
+        "sprintId": 5,
+        "toplamStoryPoint": 34,
+        "noktalar": [
+          { "gun": "2026-12-01T00:00:00", "ideal": 34.0, "kalan": 34 },
+          { "gun": "2026-12-02T00:00:00", "ideal": 17, "kalan": 29 },
+          { "gun": "2026-12-03T00:00:00", "ideal": 0.0, "kalan": null }
+        ]
+      }
+    ''';
+
+    test('BurndownDto alanlarını okur', () {
+      final burndown = Burndown.fromJson(_decode(burndownGovdesi));
+
+      expect(burndown.sprintId, 5);
+      expect(burndown.totalStoryPoints, 34);
+      expect(burndown.points, hasLength(3));
+      expect(burndown.points.first.date, DateTime(2026, 12, 1));
+      expect(burndown.points.first.ideal, 34.0);
+      expect(burndown.points.first.remaining, 34);
+      expect(burndown.hasStarted, isTrue);
+    });
+
+    test('tam sayı gelen ideal double olur', () {
+      final burndown = Burndown.fromJson(_decode(burndownGovdesi));
+
+      expect(burndown.points[1].ideal, isA<double>());
+      expect(burndown.points[1].ideal, 17.0);
+    });
+
+    test('kalan null ise null kalır', () {
+      final burndown = Burndown.fromJson(_decode(burndownGovdesi));
+
+      expect(burndown.points.last.remaining, isNull);
+    });
+
+    test('bütün kalanlar null ise sprint başlamamış sayılır', () {
+      final burndown = Burndown.fromJson(
+        _decode('''
+          {
+            "sprintId": 7,
+            "toplamStoryPoint": 13,
+            "noktalar": [
+              { "gun": "2026-12-21T00:00:00", "ideal": 13.0, "kalan": null },
+              { "gun": "2026-12-22T00:00:00", "ideal": 0.0, "kalan": null }
+            ]
+          }
+        '''),
+      );
+
+      expect(burndown.hasStarted, isFalse);
+    });
+  });
+
   group('Task.fromJson', () {
     Map<String, dynamic> gorevGovdesi({
       String durum = 'Yapiliyor',
@@ -367,6 +427,76 @@ void main() {
         'Erkim Berk Ünsal',
         'Şahyan Burcu Soyuğur',
       ]);
+    });
+  });
+
+  group('SprintSummary.fromJson', () {
+    test('SprintOzetiDto alanlarının hepsini okur', () {
+      final ozet = SprintSummary.fromJson(
+        _decode('''
+        {
+          "sprintId": 5, "ad": "Sprint 3", "durum": "Aktif",
+          "baslangicTarihi": "2026-12-01T00:00:00",
+          "bitisTarihi": "2026-12-14T00:00:00",
+          "toplamGun": 14, "kalanGun": 5, "toplamGorev": 8, "bitenGorev": 3,
+          "toplamStoryPoint": 34, "tamamlananStoryPoint": 13,
+          "ilerlemeYuzdesi": 38,
+          "durumDagilimi": [
+            {"durum": "Yapilacak", "gorevSayisi": 2, "storyPoint": 8},
+            {"durum": "Yapiliyor", "gorevSayisi": 1, "storyPoint": 5},
+            {"durum": "Test", "gorevSayisi": 0, "storyPoint": 0},
+            {"durum": "Bitti", "gorevSayisi": 3, "storyPoint": 13}
+          ],
+          "kisiDagilimi": [
+            {"kullaniciId": "k1", "adSoyad": "Gözde Sarı", "gorevSayisi": 3,
+             "storyPoint": 8, "tamamlananStoryPoint": 5},
+            {"kullaniciId": null, "adSoyad": "Atanmamış", "gorevSayisi": 1,
+             "storyPoint": 3, "tamamlananStoryPoint": 0}
+          ]
+        }
+        '''),
+      );
+
+      expect(ozet.sprintId, 5);
+      expect(ozet.name, 'Sprint 3');
+      expect(ozet.status, SprintStatus.active);
+      expect(ozet.startDate, DateTime(2026, 12, 1));
+      expect(ozet.endDate, DateTime(2026, 12, 14));
+      expect(ozet.totalDays, 14);
+      expect(ozet.remainingDays, 5);
+      expect(ozet.totalTasks, 8);
+      expect(ozet.completedTasks, 3);
+      expect(ozet.totalStoryPoints, 34);
+      expect(ozet.completedStoryPoints, 13);
+      expect(ozet.progressPercent, 38);
+      expect(ozet.statusBreakdown.map((d) => d.status), TaskStatus.values);
+      expect(ozet.statusBreakdown[1].taskCount, 1);
+      expect(ozet.statusBreakdown[1].storyPoints, 5);
+      expect(ozet.memberBreakdown[0].userId, 'k1');
+      expect(ozet.memberBreakdown[0].completedStoryPoints, 5);
+    });
+
+    test('atanmamış satırında kullaniciId null gelir', () {
+      final ozet = SprintSummary.fromJson(
+        _decode('''
+        {
+          "sprintId": 1, "ad": "Sprint 1", "durum": "Tamamlandı",
+          "baslangicTarihi": "2026-11-01T00:00:00",
+          "bitisTarihi": "2026-11-14T00:00:00",
+          "toplamGun": 13, "kalanGun": 0, "toplamGorev": 1, "bitenGorev": 1,
+          "toplamStoryPoint": 3, "tamamlananStoryPoint": 3,
+          "ilerlemeYuzdesi": 100, "durumDagilimi": [],
+          "kisiDagilimi": [
+            {"kullaniciId": null, "adSoyad": "Atanmamış", "gorevSayisi": 1,
+             "storyPoint": 3, "tamamlananStoryPoint": 3}
+          ]
+        }
+        '''),
+      );
+
+      expect(ozet.status, SprintStatus.completed);
+      expect(ozet.memberBreakdown.single.userId, isNull);
+      expect(ozet.memberBreakdown.single.name, 'Atanmamış');
     });
   });
 }
