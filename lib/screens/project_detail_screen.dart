@@ -440,8 +440,9 @@ class _ActiveSprintCard extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () =>
-                        context.go('/projects/$projectId/sprint-summary'),
+                    onPressed: () => context.go(
+                      '/projects/$projectId/sprint-summary?sprintId=${sprint.id}',
+                    ),
                     icon: const Icon(Icons.insights_outlined),
                     label: const Text('Sprint Özeti'),
                   ),
