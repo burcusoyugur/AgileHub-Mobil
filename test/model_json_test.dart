@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:agilehub_mobil/models/burndown.dart';
 import 'package:agilehub_mobil/models/project.dart';
 import 'package:agilehub_mobil/models/sprint.dart';
 import 'package:agilehub_mobil/models/task.dart';
@@ -188,6 +189,64 @@ void main() {
       expect(kopya.startDate, ilk.startDate);
       expect(kopya.endDate, ilk.endDate);
       expect(kopya.goal, isNull);
+    });
+  });
+
+  group('Burndown.fromJson', () {
+    // GET /api/sprintler/{id}/burndown: ideal sunucudan 34.0 ya da 34 gelebilir,
+    // bugünden sonraki günlerde kalan null.
+    const burndownGovdesi = '''
+      {
+        "sprintId": 5,
+        "toplamStoryPoint": 34,
+        "noktalar": [
+          { "gun": "2026-12-01T00:00:00", "ideal": 34.0, "kalan": 34 },
+          { "gun": "2026-12-02T00:00:00", "ideal": 17, "kalan": 29 },
+          { "gun": "2026-12-03T00:00:00", "ideal": 0.0, "kalan": null }
+        ]
+      }
+    ''';
+
+    test('BurndownDto alanlarını okur', () {
+      final burndown = Burndown.fromJson(_decode(burndownGovdesi));
+
+      expect(burndown.sprintId, 5);
+      expect(burndown.totalStoryPoints, 34);
+      expect(burndown.points, hasLength(3));
+      expect(burndown.points.first.date, DateTime(2026, 12, 1));
+      expect(burndown.points.first.ideal, 34.0);
+      expect(burndown.points.first.remaining, 34);
+      expect(burndown.hasStarted, isTrue);
+    });
+
+    test('tam sayı gelen ideal double olur', () {
+      final burndown = Burndown.fromJson(_decode(burndownGovdesi));
+
+      expect(burndown.points[1].ideal, isA<double>());
+      expect(burndown.points[1].ideal, 17.0);
+    });
+
+    test('kalan null ise null kalır', () {
+      final burndown = Burndown.fromJson(_decode(burndownGovdesi));
+
+      expect(burndown.points.last.remaining, isNull);
+    });
+
+    test('bütün kalanlar null ise sprint başlamamış sayılır', () {
+      final burndown = Burndown.fromJson(
+        _decode('''
+          {
+            "sprintId": 7,
+            "toplamStoryPoint": 13,
+            "noktalar": [
+              { "gun": "2026-12-21T00:00:00", "ideal": 13.0, "kalan": null },
+              { "gun": "2026-12-22T00:00:00", "ideal": 0.0, "kalan": null }
+            ]
+          }
+        '''),
+      );
+
+      expect(burndown.hasStarted, isFalse);
     });
   });
 
