@@ -1,5 +1,6 @@
 import '../models/burndown.dart';
 import '../models/sprint.dart';
+import '../models/sprint_summary.dart';
 
 /// Sprintleri getiren servis. Hata durumunda `ApiException` fırlatılır.
 abstract class SprintService {
@@ -14,4 +15,8 @@ abstract class SprintService {
   /// kalan story point. Kalan, bugünden sonraki günlerde ve planlanan
   /// sprintte `null`. Sprint yoksa `'Sprint bulunamadı'` (404).
   Future<Burndown> getBurndown(int sprintId);
+
+  /// Sprintin ilerleme özeti: kartlardaki sayılar, duruma ve kişiye göre
+  /// dağılım. Sprint yoksa `'Sprint bulunamadı'` (404).
+  Future<SprintSummary> getSummary(int sprintId);
 }

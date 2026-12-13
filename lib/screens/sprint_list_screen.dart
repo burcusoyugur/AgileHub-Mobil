@@ -89,7 +89,9 @@ class _SprintListScreenState extends State<SprintListScreen> {
       case SprintStatus.planned:
         context.go('/projects/${widget.projectId}/board', extra: sprint.id);
       case SprintStatus.completed:
-        context.go('/projects/${widget.projectId}/sprint-summary');
+        context.go(
+          '/projects/${widget.projectId}/sprint-summary?sprintId=${sprint.id}',
+        );
       case SprintStatus.cancelled:
         // İptal edilen sprintin gösterilecek panosu ya da özeti yok.
         break;

@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import '../data/sample_data.dart';
 import '../models/burndown.dart';
 import '../models/sprint.dart';
+import '../models/sprint_summary.dart';
+import '../models/user.dart';
 import '../models/task.dart';
 import 'api_exception.dart';
 import 'sprint_service.dart';
@@ -38,6 +40,97 @@ class MockSprintService implements SprintService {
     final sprint = await getSprint(sprintId);
     final tasks = SampleData.tasks.where((t) => t.sprintId == sprintId);
     return calculateBurndown(sprint, tasks, today: DateTime.now());
+  }
+
+  @override
+  Future<SprintSummary> getSummary(int sprintId) async {
+    final sprint = await getSprint(sprintId);
+    final tasks = SampleData.tasks.where((t) => t.sprintId == sprintId);
+    return calculateSummary(sprint, tasks, today: DateTime.now());
+  }
+
+  /// Web'deki `SprintOzetiServisi` ile aynı kurallar:
+  /// - İlerleme story point'e göre, aşağı yuvarlanır; toplam 0 ise 0.
+  /// - Toplam gün bitiş − başlangıç; kalan gün bitişe kalan gün (bitmiş ve
+  ///   iptal edilmiş sprintte 0, geçmişe düşmez).
+  /// - Durum dağılımı dört durumu da içerir (boş olsa da).
+  /// - Kişi dağılımı en çok story point önce, eşitlikte ada göre;
+  ///   atanmamışlar tek "Atanmamış" satırında.
+  @visibleForTesting
+  static SprintSummary calculateSummary(
+    Sprint sprint,
+    Iterable<Task> tasks, {
+    required DateTime today,
+  }) {
+    DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+    int points(Iterable<Task> list) =>
+        list.fold<int>(0, (sum, t) => sum + (t.storyPoints ?? 0));
+
+    final list = tasks.toList();
+    final done = list.where((t) => t.status == TaskStatus.done).toList();
+    final totalSp = points(list);
+    final doneSp = points(done);
+
+    final start = dateOnly(sprint.startDate);
+    final end = dateOnly(sprint.endDate);
+    final finished =
+        sprint.status == SprintStatus.completed ||
+        sprint.status == SprintStatus.cancelled;
+    final remaining = finished
+        ? 0
+        : end.difference(dateOnly(today)).inDays.clamp(0, 1 << 30);
+
+    final byUser = <String?, List<Task>>{};
+    for (final task in list) {
+      byUser.putIfAbsent(task.assignedUserId, () => []).add(task);
+    }
+    String nameOf(String? userId, List<Task> group) {
+      if (userId == null) return 'Atanmamış';
+      for (final User user in SampleData.users) {
+        if (user.id == userId) return user.fullName;
+      }
+      return group.first.assignedUserName ?? 'Atanmamış';
+    }
+
+    final members = [
+      for (final entry in byUser.entries)
+        MemberBreakdown(
+          userId: entry.key,
+          name: nameOf(entry.key, entry.value),
+          taskCount: entry.value.length,
+          storyPoints: points(entry.value),
+          completedStoryPoints: points(
+            entry.value.where((t) => t.status == TaskStatus.done),
+          ),
+        ),
+    ]..sort((a, b) {
+        final bySp = b.storyPoints.compareTo(a.storyPoints);
+        return bySp != 0 ? bySp : a.name.compareTo(b.name);
+      });
+
+    return SprintSummary(
+      sprintId: sprint.id,
+      name: sprint.name,
+      status: sprint.status,
+      startDate: sprint.startDate,
+      endDate: sprint.endDate,
+      totalDays: end.isBefore(start) ? 0 : end.difference(start).inDays,
+      remainingDays: remaining,
+      totalTasks: list.length,
+      completedTasks: done.length,
+      totalStoryPoints: totalSp,
+      completedStoryPoints: doneSp,
+      progressPercent: totalSp > 0 ? doneSp * 100 ~/ totalSp : 0,
+      statusBreakdown: [
+        for (final status in TaskStatus.values)
+          StatusBreakdown(
+            status: status,
+            taskCount: list.where((t) => t.status == status).length,
+            storyPoints: points(list.where((t) => t.status == status)),
+          ),
+      ],
+      memberBreakdown: members,
+    );
   }
 
   /// Web'deki `BurndownServisi` ile aynı kurallar; [SampleData]'da görevlerin

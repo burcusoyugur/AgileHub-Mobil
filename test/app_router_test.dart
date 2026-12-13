@@ -33,4 +33,15 @@ void main() {
   test('"Tüm görevler" adresi proje görevleri ekranını açar', () {
     expect(matchedPath('/projects/1/tasks'), '/projects/:projectId/tasks');
   });
+
+  test('sprint özeti adresi sprintId sorgu parametresiyle de eşleşir', () {
+    expect(
+      matchedPath('/projects/1/sprint-summary'),
+      '/projects/:projectId/sprint-summary',
+    );
+    expect(
+      matchedPath('/projects/1/sprint-summary?sprintId=5'),
+      '/projects/:projectId/sprint-summary',
+    );
+  });
 }
