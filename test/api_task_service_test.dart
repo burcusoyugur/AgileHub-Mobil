@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'package:agilehub_mobil/models/task.dart';
+import 'package:agilehub_mobil/models/task_filter.dart';
 import 'package:agilehub_mobil/services/api_client.dart';
 import 'package:agilehub_mobil/services/api_exception.dart';
 import 'package:agilehub_mobil/services/api_task_service.dart';
@@ -127,6 +128,113 @@ void main() {
       await expectLater(
         servis.getProjectTasks(999),
         throwsA(_apiException('Proje bulunamadı', 404)),
+      );
+    });
+
+    test(
+      'filtre sorgu parametresi olarak, Türkçe karakter kodlanarak gider',
+      () async {
+        final istekler = <Uri>[];
+        final servis = ApiTaskService(
+          _client({
+            '/api/projeler/1/gorevler': [_gorev(1, oncelik: 'Yuksek')],
+          }, istekler: istekler),
+        );
+
+        final gorevler = await servis.getProjectTasks(
+          1,
+          filter: const TaskFilter(
+            query: ' giriş ',
+            priority: TaskPriority.high,
+          ),
+        );
+
+        expect(gorevler.single.priority, TaskPriority.high);
+        expect(istekler.single.path, '/api/projeler/1/gorevler');
+        expect(istekler.single.query, 'arama=giri%C5%9F&oncelik=Yuksek');
+      },
+    );
+
+    test("bütün filtre alanları web'deki parametre adlarıyla gider", () async {
+      final istekler = <Uri>[];
+      final servis = ApiTaskService(
+        _client({'/api/projeler/1/gorevler': []}, istekler: istekler),
+      );
+
+      await servis.getProjectTasks(
+        1,
+        filter: const TaskFilter(
+          query: 'oturum yönetimi',
+          status: TaskStatus.testing,
+          priority: TaskPriority.critical,
+          assignedUserId: 'kullanici-1',
+          backlogOnly: true,
+        ),
+      );
+
+      expect(istekler.single.queryParameters, {
+        'arama': 'oturum yönetimi',
+        'durum': 'Test',
+        'oncelik': 'Kritik',
+        'atananKullaniciId': 'kullanici-1',
+        'sadeceBacklog': 'true',
+      });
+    });
+
+    test('boş filtre sorgu yazmaz, backlogOnly filtreyle birleşir', () async {
+      final istekler = <Uri>[];
+      final servis = ApiTaskService(
+        _client({'/api/projeler/1/gorevler': []}, istekler: istekler),
+      );
+
+      await servis.getProjectTasks(1, filter: const TaskFilter(query: '  '));
+      await servis.getProjectTasks(
+        1,
+        backlogOnly: true,
+        filter: const TaskFilter(status: TaskStatus.todo),
+      );
+
+      expect(istekler[0].hasQuery, isFalse);
+      expect(istekler[1].queryParameters, {
+        'durum': 'Yapilacak',
+        'sadeceBacklog': 'true',
+      });
+    });
+
+    test('filtrede 400: sunucunun Türkçe mesajı gösterilir', () async {
+      final servis = ApiTaskService(
+        ApiClient(
+          tokenProvider: () => 'token',
+          baseUrl: _baseUrl,
+          httpClient: MockClient(
+            (_) async => http.Response.bytes(
+              utf8.encode(
+                jsonEncode({'status': 400, 'detail': 'Geçersiz öncelik.'}),
+              ),
+              400,
+              headers: {'content-type': 'application/problem+json'},
+            ),
+          ),
+        ),
+      );
+
+      await expectLater(
+        servis.getProjectTasks(
+          1,
+          filter: const TaskFilter(priority: TaskPriority.low),
+        ),
+        throwsA(_apiException('Geçersiz öncelik.', 400)),
+      );
+    });
+
+    test('filtrede 403: yetki hatası olduğu gibi iletilir', () async {
+      final servis = ApiTaskService(
+        _client({}, hatalar: {'/api/projeler/3/gorevler': 403}),
+      );
+
+      await expectLater(
+        servis.getProjectTasks(3, filter: const TaskFilter(query: 'a')),
+        throwsA(_apiException('Bu kayda erişim yetkin yok', 403)),
       );
     });
 
