@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:agilehub_mobil/data/sample_data.dart';
 import 'package:agilehub_mobil/models/sprint.dart';
+import 'package:agilehub_mobil/models/task.dart';
 import 'package:agilehub_mobil/services/api_exception.dart';
 import 'package:agilehub_mobil/services/mock_project_service.dart';
 import 'package:agilehub_mobil/services/mock_sprint_service.dart';
@@ -75,6 +76,118 @@ void main() {
         );
         expect(active.length, lessThanOrEqualTo(1), reason: project.name);
       }
+    });
+  });
+
+  group('MockSprintService.getBurndown', () {
+    DateTime bugun() {
+      final now = DateTime.now();
+      return DateTime(now.year, now.month, now.day);
+    }
+
+    test('aktif sprint: ilk nokta toplam, ideal 0\'a iner, '
+        'bugünden sonrası null', () async {
+      final sprint = SampleData.sprints.firstWhere((s) => s.id == 3);
+      final burndown = await sprints.getBurndown(3);
+
+      expect(burndown.sprintId, 3);
+      expect(burndown.totalStoryPoints, sprint.totalStoryPoints);
+      expect(
+        burndown.points,
+        hasLength(sprint.endDate.difference(sprint.startDate).inDays + 1),
+      );
+      expect(burndown.points.first.date, sprint.startDate);
+      expect(burndown.points.first.ideal, sprint.totalStoryPoints);
+      expect(burndown.points.first.remaining, sprint.totalStoryPoints);
+      expect(burndown.points.last.ideal, 0);
+
+      for (final point in burndown.points) {
+        if (point.date.isAfter(bugun())) {
+          expect(point.remaining, isNull, reason: '${point.date}');
+        } else {
+          expect(point.remaining, isNotNull, reason: '${point.date}');
+        }
+      }
+
+      // Bugün kalan = toplam − biten SP (biten görevlerin hepsi bugüne kadar).
+      final bugunku = burndown.points.lastWhere((p) => p.remaining != null);
+      expect(
+        bugunku.remaining,
+        sprint.totalStoryPoints - sprint.completedStoryPoints,
+      );
+    });
+
+    test('tamamlanmış sprintte kalan son gün 0 olur', () async {
+      final burndown = await sprints.getBurndown(1);
+
+      expect(burndown.points.every((p) => p.remaining != null), isTrue);
+      expect(burndown.points.last.remaining, 0);
+    });
+
+    test('planlanan sprintte bütün kalanlar null', () async {
+      final burndown = await sprints.getBurndown(4);
+
+      expect(burndown.totalStoryPoints, greaterThan(0));
+      expect(burndown.hasStarted, isFalse);
+    });
+
+    test('olmayan sprint için "Sprint bulunamadı" fırlatır', () async {
+      await expectLater(
+        sprints.getBurndown(999),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.message, 'message', 'Sprint bulunamadı')
+              .having((e) => e.statusCode, 'statusCode', 404),
+        ),
+      );
+    });
+
+    test('biten görevler geçen günlere eşit aralıkla dağıtılır', () {
+      // 1–14 Aralık, bugün 6 Aralık: geçen süre 5 gün, 2 biten görev
+      // → 1+5/3 ≈ 3 Aralık (5 SP) ve 1+10/3 ≈ 4 Aralık (3 SP).
+      final sprint = Sprint(
+        id: 50,
+        projectId: 1,
+        name: 'Deneme',
+        startDate: DateTime(2026, 12, 1),
+        endDate: DateTime(2026, 12, 14),
+        status: SprintStatus.active,
+        totalStoryPoints: 16,
+        completedStoryPoints: 8,
+      );
+      Task gorev(int id, TaskStatus status, int? sp) => Task(
+        id: id,
+        projectId: 1,
+        sprintId: 50,
+        title: 'Görev $id',
+        status: status,
+        priority: TaskPriority.medium,
+        storyPoints: sp,
+        createdAt: DateTime(2026, 11, 30),
+      );
+
+      final burndown = MockSprintService.calculateBurndown(sprint, [
+        gorev(1, TaskStatus.done, 5),
+        gorev(2, TaskStatus.done, 3),
+        gorev(3, TaskStatus.inProgress, 8),
+        gorev(4, TaskStatus.todo, null),
+      ], today: DateTime(2026, 12, 6, 15, 30));
+
+      expect(burndown.totalStoryPoints, 16);
+      expect(burndown.points, hasLength(14));
+      expect(burndown.points.take(7).map((p) => p.remaining), [
+        16,
+        16,
+        11,
+        8,
+        8,
+        8,
+        null,
+      ]);
+      expect(burndown.points.skip(6).every((p) => p.remaining == null), isTrue);
+      expect(burndown.points.first.ideal, 16);
+      expect(burndown.points[13].ideal, 0);
+      expect(burndown.points[1].ideal, closeTo(16 - 16 / 13, 0.01));
     });
   });
 

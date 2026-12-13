@@ -1,3 +1,4 @@
+import '../models/burndown.dart';
 import '../models/sprint.dart';
 import 'api_client.dart';
 import 'api_exception.dart';
@@ -5,7 +6,8 @@ import 'sprint_service.dart';
 
 /// [SprintService]'in ortak API ile çalışan gerçek uygulaması.
 ///
-/// Uçlar: `GET /api/projeler/{projeId}/sprintler`, `GET /api/sprintler/{id}`.
+/// Uçlar: `GET /api/projeler/{projeId}/sprintler`, `GET /api/sprintler/{id}`,
+/// `GET /api/sprintler/{id}/burndown`.
 class ApiSprintService implements SprintService {
   final ApiClient _client;
 
@@ -37,6 +39,19 @@ class ApiSprintService implements SprintService {
       return Sprint.fromJson(json as Map<String, dynamic>);
     } on ApiException catch (e) {
       // Sahte servisle aynı metin görünsün diye.
+      if (e.isNotFound) {
+        throw const ApiException('Sprint bulunamadı', statusCode: 404);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Burndown> getBurndown(int sprintId) async {
+    try {
+      final json = await _client.get('/api/sprintler/$sprintId/burndown');
+      return Burndown.fromJson(json as Map<String, dynamic>);
+    } on ApiException catch (e) {
       if (e.isNotFound) {
         throw const ApiException('Sprint bulunamadı', statusCode: 404);
       }
