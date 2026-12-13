@@ -172,6 +172,44 @@ class MockTaskService implements TaskService {
   }
 
   @override
+  Future<List<Task>> getMyTasks({
+    TaskStatus? status,
+    int? projectId,
+    bool openOnly = true,
+  }) async {
+    await Future.delayed(delay);
+    if (projectId != null &&
+        !SampleData.projects.any((p) => p.id == projectId)) {
+      throw const ApiException('Proje bulunamadı', statusCode: 404);
+    }
+    final tasks = _allTasks.where((t) {
+      if (t.assignedUserId != SampleData.demoUserId) return false;
+      if (projectId != null && t.projectId != projectId) return false;
+      if (status != null) return t.status == status;
+      return !openOnly || t.status != TaskStatus.done;
+    }).toList()..sort(compareMyTasks);
+    return tasks;
+  }
+
+  /// Görevlerim sıralaması; web'deki `/api/gorevlerim` ile aynı.
+  @visibleForTesting
+  static int compareMyTasks(Task a, Task b) {
+    const order = [
+      TaskStatus.inProgress,
+      TaskStatus.testing,
+      TaskStatus.todo,
+      TaskStatus.done,
+    ];
+    final byStatus = order.indexOf(a.status).compareTo(order.indexOf(b.status));
+    if (byStatus != 0) return byStatus;
+    // Öncelik sırası düşükten kritiğe; yüksek öncelik önce gelsin.
+    final byPriority = b.priority.index.compareTo(a.priority.index);
+    if (byPriority != 0) return byPriority;
+    final byDate = a.createdAt.compareTo(b.createdAt);
+    return byDate != 0 ? byDate : a.id.compareTo(b.id);
+  }
+
+  @override
   Future<void> deleteTask(int taskId) async {
     await Future.delayed(delay);
     _find(taskId);

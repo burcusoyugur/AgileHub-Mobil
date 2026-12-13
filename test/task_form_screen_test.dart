@@ -99,6 +99,13 @@ class _FakeTaskService implements TaskService {
   @override
   Future<Task> updateStatus(int taskId, TaskStatus status) =>
       throw UnimplementedError();
+
+  @override
+  Future<List<Task>> getMyTasks({
+    TaskStatus? status,
+    int? projectId,
+    bool openOnly = true,
+  }) => throw UnimplementedError();
 }
 
 class _FakeProjectService implements ProjectService {

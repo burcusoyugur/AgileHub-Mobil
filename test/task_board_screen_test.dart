@@ -91,6 +91,13 @@ class _FakeTaskService implements TaskService {
 
   @override
   Future<Task> getTask(int id) => throw UnimplementedError();
+
+  @override
+  Future<List<Task>> getMyTasks({
+    TaskStatus? status,
+    int? projectId,
+    bool openOnly = true,
+  }) => throw UnimplementedError();
 }
 
 final _gorevler = [

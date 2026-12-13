@@ -10,7 +10,7 @@ import 'task_service.dart';
 /// `GET /api/projeler/{projeId}/gorevler?arama=&durum=&oncelik=&atananKullaniciId=&sadeceBacklog=`,
 /// `GET /api/gorevler/{id}`, `PATCH /api/gorevler/{id}/durum`,
 /// `POST /api/projeler/{projeId}/gorevler`, `PATCH /api/gorevler/{id}/sprint`,
-/// `PUT /api/gorevler/{id}`, `DELETE /api/gorevler/{id}`.
+/// `PUT /api/gorevler/{id}`, `DELETE /api/gorevler/{id}`, `GET /api/gorevlerim`.
 class ApiTaskService implements TaskService {
   final ApiClient _client;
 
@@ -159,6 +159,26 @@ class ApiTaskService implements TaskService {
       }
       rethrow;
     }
+  }
+
+  @override
+  Future<List<Task>> getMyTasks({
+    TaskStatus? status,
+    int? projectId,
+    bool openOnly = true,
+  }) async {
+    // Boş parametreler yazılmaz; durum verilince sunucu sadeceAcik'e bakmaz.
+    final query = <String, String>{
+      if (status != null) 'durum': status.apiValue,
+      if (projectId != null) 'projeId': '$projectId',
+      if (status == null) 'sadeceAcik': '$openOnly',
+    };
+    final path = Uri(
+      path: '/api/gorevlerim',
+      queryParameters: query,
+    ).toString();
+    final json = await _client.get(path) as List<dynamic>;
+    return _parse(json);
   }
 
   List<Task> _parse(List<dynamic> json) =>

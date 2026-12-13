@@ -278,4 +278,91 @@ void main() {
       );
     });
   });
+
+  group('MockTaskService.getMyTasks', () {
+    tearDown(MockTaskService.resetStatusOverrides);
+
+    test('yalnızca demo kullanıcının açık görevlerini sıralı döner', () async {
+      final result = await service.getMyTasks();
+
+      final beklenen =
+          SampleData.tasks
+              .where(
+                (t) =>
+                    t.assignedUserId == SampleData.demoUserId &&
+                    t.status != TaskStatus.done,
+              )
+              .toList()
+            ..sort(MockTaskService.compareMyTasks);
+      expect(result, isNotEmpty);
+      expect(result.map((t) => t.id), beklenen.map((t) => t.id));
+      expect(
+        result.every((t) => t.assignedUserId == SampleData.demoUserId),
+        isTrue,
+      );
+    });
+
+    test('sıralama: Yapılıyor, Test, Yapılacak, Bitti; sonra öncelik', () {
+      Task gorev(int id, TaskStatus status, TaskPriority priority) => Task(
+        id: id,
+        projectId: 1,
+        title: 'G$id',
+        status: status,
+        priority: priority,
+        createdAt: DateTime(2026, 12, 1),
+      );
+      final liste = [
+        gorev(1, TaskStatus.done, TaskPriority.critical),
+        gorev(2, TaskStatus.todo, TaskPriority.low),
+        gorev(3, TaskStatus.todo, TaskPriority.critical),
+        gorev(4, TaskStatus.testing, TaskPriority.medium),
+        gorev(5, TaskStatus.inProgress, TaskPriority.low),
+      ]..sort(MockTaskService.compareMyTasks);
+
+      expect(liste.map((t) => t.id), [5, 4, 3, 2, 1]);
+    });
+
+    test('openOnly false iken bitmiş görevler de gelir', () async {
+      final ilk = (await service.getMyTasks()).first;
+      await service.updateStatus(ilk.id, TaskStatus.done);
+
+      expect(
+        (await service.getMyTasks()).map((t) => t.id),
+        isNot(contains(ilk.id)),
+      );
+      expect(
+        (await service.getMyTasks(openOnly: false)).map((t) => t.id),
+        contains(ilk.id),
+      );
+    });
+
+    test('durum verilince openOnly yok sayılır', () async {
+      final ilk = (await service.getMyTasks()).first;
+      await service.updateStatus(ilk.id, TaskStatus.done);
+
+      final bitenler = await service.getMyTasks(status: TaskStatus.done);
+      expect(bitenler.map((t) => t.id), contains(ilk.id));
+      expect(bitenler.every((t) => t.status == TaskStatus.done), isTrue);
+    });
+
+    test('projeye göre süzer, eklenen görev de görünür', () async {
+      final yeni = await service.createTask(
+        3,
+        title: 'Bana atanan yeni görev',
+        priority: TaskPriority.high,
+        assignedUserId: SampleData.demoUserId,
+      );
+
+      final sonuc = await service.getMyTasks(projectId: 3);
+      expect(sonuc.every((t) => t.projectId == 3), isTrue);
+      expect(sonuc.map((t) => t.id), contains(yeni.id));
+    });
+
+    test('olmayan proje için "Proje bulunamadı" fırlatır', () async {
+      await expectLater(
+        service.getMyTasks(projectId: 999),
+        throwsA(_apiException('Proje bulunamadı', 404)),
+      );
+    });
+  });
 }

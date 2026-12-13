@@ -84,6 +84,13 @@ class _TekGorevServisi implements TaskService {
   Future<void> deleteTask(int taskId) async {
     throw const ApiException('Sunucuya ulaşılamadı');
   }
+
+  @override
+  Future<List<Task>> getMyTasks({
+    TaskStatus? status,
+    int? projectId,
+    bool openOnly = true,
+  }) => throw UnimplementedError();
 }
 
 /// Detay ekranını açar; pano ve düzenleme rotaları yalnızca nereye

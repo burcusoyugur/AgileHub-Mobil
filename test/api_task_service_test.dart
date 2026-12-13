@@ -503,4 +503,88 @@ void main() {
       );
     });
   });
+
+  group('ApiTaskService.getMyTasks', () {
+    /// Her isteğe [durumKodu] ve [govde] ile cevap veren, istenen adresleri
+    /// [adresler]e kaydeden sahte sunucu.
+    ApiTaskService servis(
+      int durumKodu, {
+      Object? govde,
+      List<Uri>? adresler,
+    }) => ApiTaskService(
+      ApiClient(
+        tokenProvider: () => 'token',
+        baseUrl: _baseUrl,
+        httpClient: MockClient((request) async {
+          adresler?.add(request.url);
+          return http.Response.bytes(
+            govde == null ? const [] : utf8.encode(jsonEncode(govde)),
+            durumKodu,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }),
+      ),
+    );
+
+    test('varsayılan istek yalnızca sadeceAcik=true gönderir', () async {
+      final adresler = <Uri>[];
+
+      final gorevler = await servis(
+        200,
+        govde: [
+          _gorev(1),
+          _gorev(2, durum: 'Test'),
+        ],
+        adresler: adresler,
+      ).getMyTasks();
+
+      expect(adresler.single.path, '/api/gorevlerim');
+      expect(adresler.single.queryParameters, {'sadeceAcik': 'true'});
+      expect(gorevler.map((t) => t.id), [1, 2]);
+    });
+
+    test('durum ve proje verilince sadeceAcik yazılmaz', () async {
+      final adresler = <Uri>[];
+
+      await servis(
+        200,
+        govde: [],
+        adresler: adresler,
+      ).getMyTasks(status: TaskStatus.inProgress, projectId: 2);
+
+      expect(adresler.single.queryParameters, {
+        'durum': 'Yapiliyor',
+        'projeId': '2',
+      });
+    });
+
+    test('"Tümü" için sadeceAcik=false gönderir', () async {
+      final adresler = <Uri>[];
+
+      await servis(
+        200,
+        govde: [],
+        adresler: adresler,
+      ).getMyTasks(openOnly: false);
+
+      expect(adresler.single.queryParameters, {'sadeceAcik': 'false'});
+    });
+
+    test('400: sunucunun Türkçe mesajı iletilir', () async {
+      await expectLater(
+        servis(
+          400,
+          govde: {'detail': 'Geçersiz durum.'},
+        ).getMyTasks(status: TaskStatus.done),
+        throwsA(_apiException('Geçersiz durum.', 400)),
+      );
+    });
+
+    test('403: yetki hatası olduğu gibi iletilir', () async {
+      await expectLater(
+        servis(403).getMyTasks(projectId: 9),
+        throwsA(isA<ApiException>().having((e) => e.statusCode, 'kod', 403)),
+      );
+    });
+  });
 }
