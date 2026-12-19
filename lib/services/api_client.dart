@@ -15,13 +15,11 @@ import 'api_exception.dart';
 /// `ApiSprintService`...) HTTP ayrıntılarıyla uğraşmaz, sadece bunu kullanır.
 class ApiClient {
   ApiClient({
-    required String? Function() tokenProvider,
+    required this._tokenProvider,
     http.Client? httpClient,
-    void Function()? onUnauthorized,
+    this._onUnauthorized,
     String? baseUrl,
-  }) : _tokenProvider = tokenProvider,
-       _http = httpClient ?? http.Client(),
-       _onUnauthorized = onUnauthorized,
+  }) : _http = httpClient ?? http.Client(),
        _baseUrlOverride = baseUrl;
 
   /// Her istekte güncel token'ı okumak için kullanılır (oturum değişebilir).

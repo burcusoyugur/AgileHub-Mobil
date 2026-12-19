@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'sprint.dart';
 import 'task.dart';
 
@@ -87,14 +89,18 @@ class SprintSummary {
   });
 
   factory SprintSummary.fromJson(Map<String, dynamic> json) {
+    final totalDays = json['toplamGun'] as int? ?? 0;
+    // Henüz başlamamış sprintte sunucu bugünden bitişe kadar olan günü
+    // gönderir; bu sprintin süresini aşabilir ("13 gün · kalan 23 gün").
+    final remainingDays = math.min(json['kalanGun'] as int? ?? 0, totalDays);
     return SprintSummary(
       sprintId: json['sprintId'] as int,
       name: json['ad'] as String,
       status: SprintStatusExtension.fromString(json['durum'] as String),
       startDate: DateTime.parse(json['baslangicTarihi'] as String),
       endDate: DateTime.parse(json['bitisTarihi'] as String),
-      totalDays: json['toplamGun'] as int? ?? 0,
-      remainingDays: json['kalanGun'] as int? ?? 0,
+      totalDays: totalDays,
+      remainingDays: remainingDays,
       totalTasks: json['toplamGorev'] as int? ?? 0,
       completedTasks: json['bitenGorev'] as int? ?? 0,
       totalStoryPoints: json['toplamStoryPoint'] as int? ?? 0,
