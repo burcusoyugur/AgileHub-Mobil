@@ -8,6 +8,7 @@ import '../services/api_exception.dart';
 import '../services/project_service.dart';
 import '../services/task_service.dart';
 import '../utils/validators.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/state_views.dart';
 import '../widgets/unsaved_changes_guard.dart';
 
@@ -63,14 +64,6 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   void initState() {
     super.initState();
     _future = _load();
-    for (final controller in [
-      _titleController,
-      _descriptionController,
-      _storyPointsController,
-    ]) {
-      // Değişiklik uyarısı (UnsavedChangesGuard) güncel kalsın diye.
-      controller.addListener(_onChanged);
-    }
   }
 
   @override
@@ -148,10 +141,6 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
 
   bool get _hasChanges => _initialized && _snapshot() != _initial;
 
-  void _onChanged() {
-    if (mounted) setState(() {});
-  }
-
   Future<void> _goBack() async {
     if (_hasChanges && !await confirmDiscardChanges(context)) return;
     if (!mounted) return;
@@ -223,29 +212,29 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return UnsavedChangesGuard(
-      hasChanges: _hasChanges,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(widget.isEditing ? 'Görevi Düzenle' : 'Görev Ekle'),
-          leading: BackButton(onPressed: _goBack),
-        ),
-        body: FutureBuilder<_FormData>(
-          future: _future,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const LoadingView();
-            }
-            if (snapshot.hasError) {
-              return ErrorView.fromError(
-                snapshot.error!,
-                fallback: 'Görev yüklenemedi',
-                onRetry: _reload,
-              );
-            }
-            return _buildForm(snapshot.data!);
-          },
-        ),
+    // Android geri tuşu da _goBack'e gider: değişiklik varsa önce sorulur.
+    // UnsavedChangesGuard burada kullanılmaz; yığında tek sayfa olduğu için
+    // "Çık" deyince geri dönecek sayfa bulamıyordu.
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.isEditing ? 'Görevi Düzenle' : 'Görev Ekle'),
+        leading: AppBackButton(onPressed: _goBack),
+      ),
+      body: FutureBuilder<_FormData>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const LoadingView();
+          }
+          if (snapshot.hasError) {
+            return ErrorView.fromError(
+              snapshot.error!,
+              fallback: 'Görev yüklenemedi',
+              onRetry: _reload,
+            );
+          }
+          return _buildForm(snapshot.data!);
+        },
       ),
     );
   }
@@ -278,6 +267,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
           const SizedBox(height: 16),
           DropdownButtonFormField<TaskPriority>(
             initialValue: _priority,
+            // Büyük yazıda seçili değer ok simgesiyle birlikte taşmasın.
+            isExpanded: true,
             decoration: const InputDecoration(labelText: 'Öncelik'),
             items: [
               for (final priority in TaskPriority.values)
@@ -291,6 +282,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
             const SizedBox(height: 16),
             DropdownButtonFormField<TaskStatus>(
               initialValue: _status,
+              isExpanded: true,
               decoration: const InputDecoration(labelText: 'Durum'),
               items: [
                 for (final status in TaskStatus.values)

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/auth_service.dart';
 import '../utils/validators.dart';
+import '../widgets/app_back_button.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -75,7 +76,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Hesap Oluştur'),
-        leading: BackButton(onPressed: () => context.go('/login')),
+        leading: AppBackButton(onPressed: () => context.go('/login')),
       ),
       body: SafeArea(
         child: SingleChildScrollView(

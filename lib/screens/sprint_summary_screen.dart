@@ -9,6 +9,7 @@ import '../models/task.dart';
 import '../services/sprint_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/burndown_chart.dart';
 import '../widgets/sprint_picker.dart';
 import '../widgets/state_views.dart';
@@ -218,7 +219,7 @@ class _SprintSummaryScreenState extends State<SprintSummaryScreen> {
                 onChanged: _selectSprint,
               ),
         titleSpacing: 0,
-        leading: BackButton(
+        leading: AppBackButton(
           onPressed: () => context.go('/projects/${widget.projectId}'),
         ),
       ),
@@ -488,10 +489,12 @@ class _StatusBreakdownView extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(child: Text(item.status.label)),
                 Flexible(
+                  // Büyük yazıda "…" ile kesilip SP kayboluyordu; sığmazsa
+                  // alt satıra iner. Sayı ile birim arasındaki bölünmez
+                  // boşluk ( ) satırın "·"dan sonra kırılmasını sağlar.
                   child: Text(
-                    '${item.taskCount} görev · ${item.storyPoints} SP',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    '${item.taskCount} görev · ${item.storyPoints} SP',
+                    textAlign: TextAlign.end,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),

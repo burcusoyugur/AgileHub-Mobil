@@ -7,6 +7,7 @@ import '../models/task.dart';
 import '../services/api_exception.dart';
 import '../services/sprint_service.dart';
 import '../services/task_service.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/sprint_picker.dart';
 import '../widgets/state_views.dart';
 import '../widgets/task_card.dart';
@@ -155,7 +156,7 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
                   onChanged: _selectSprint,
                 ),
           titleSpacing: 0,
-          leading: BackButton(
+          leading: AppBackButton(
             onPressed: () => context.go('/projects/${widget.projectId}'),
           ),
           bottom: TabBar(

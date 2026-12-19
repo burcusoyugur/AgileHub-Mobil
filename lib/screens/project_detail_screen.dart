@@ -8,6 +8,7 @@ import '../services/api_exception.dart';
 import '../services/project_service.dart';
 import '../services/sprint_service.dart';
 import '../utils/formatters.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/sprint_status_chip.dart';
 import '../widgets/state_views.dart';
 
@@ -93,7 +94,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         return Scaffold(
           appBar: AppBar(
             title: Text(snapshot.data?.project.name ?? 'Proje'),
-            leading: BackButton(onPressed: () => context.go('/projects')),
+            leading: AppBackButton(onPressed: () => context.go('/projects')),
           ),
           body: _buildBody(snapshot),
         );
@@ -300,10 +301,17 @@ class _StatTile extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            // Büyük yazıda "Tamamlanan" kart genişliğine sığmayıp kelime
+            // ortasından bölünüyordu; etiket tek satırda kalır, gerekirse
+            // küçülür.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],
@@ -503,15 +511,27 @@ class _RecentSprints extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            const Expanded(child: _SectionTitle('Sprintler')),
-            if (sprints.isNotEmpty)
-              TextButton(
-                onPressed: () => context.go('/projects/$projectId/sprints'),
-                child: Text('Tümünü gör (${sprints.length})'),
-              ),
-          ],
+        // Büyük yazıda düğme satırı taşırıyordu: en fazla yarı genişliği
+        // alır, sığmazsa iki satıra iner.
+        LayoutBuilder(
+          builder: (context, constraints) => Row(
+            children: [
+              const Expanded(child: _SectionTitle('Sprintler')),
+              if (sprints.isNotEmpty)
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth / 2,
+                  ),
+                  child: TextButton(
+                    onPressed: () => context.go('/projects/$projectId/sprints'),
+                    child: Text(
+                      'Tümünü gör (${sprints.length})',
+                      textAlign: TextAlign.end,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: 4),
         if (sprints.isEmpty)

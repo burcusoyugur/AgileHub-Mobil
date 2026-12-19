@@ -246,4 +246,53 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.widgetWithText(TextButton, 'Sil'), findsOneWidget);
   });
+
+  for (final textScale in [1.5, 2.0]) {
+    testWidgets('yazı boyutu $textScale iken kendi yorumunda taşma olmaz', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await _pump(
+        tester,
+        _FakeCommentService([
+          _comment(2, content: 'Benim yorumum', userId: _me.id),
+        ]),
+      );
+
+      // Ad, tarih ve "Sil" tek satıra sığmayınca tarih alta iner.
+      expect(tester.takeException(), isNull);
+      expect(find.text(formatDate(DateTime(2026, 12, 1))), findsOneWidget);
+      expect(find.widgetWithText(TextButton, 'Sil'), findsOneWidget);
+      // Ad, "Sil"e kadar bütün yeri kullanır; araya boşluk girip ad gereksiz
+      // yere kısalmaz.
+      final nameRight = tester.getTopRight(find.text(_me.fullName)).dx;
+      final deleteLeft = tester
+          .getTopLeft(find.widgetWithText(TextButton, 'Sil'))
+          .dx;
+      expect(deleteLeft - nameRight, lessThan(1));
+    });
+  }
+
+  testWidgets('kendi yorumundaki "Sil" düğmesinin dokunma alanı en az 48 dp', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _FakeCommentService([
+        _comment(2, content: 'Benim yorumum', userId: _me.id),
+      ]),
+    );
+
+    // compact yoğunluk bu alanı 40 dp'ye düşürüyordu.
+    expect(
+      tester.getSize(find.widgetWithText(TextButton, 'Sil')).height,
+      greaterThanOrEqualTo(48),
+    );
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+  });
 }

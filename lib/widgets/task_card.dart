@@ -93,7 +93,6 @@ class TaskCard extends StatelessWidget {
                               IconButton(
                                 icon: const Icon(Icons.swap_horiz),
                                 tooltip: 'Durumu değiştir',
-                                visualDensity: VisualDensity.compact,
                                 onPressed: onStatusTap,
                               ),
                           ],

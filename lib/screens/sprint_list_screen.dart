@@ -6,6 +6,7 @@ import '../models/sprint.dart';
 import '../services/api_exception.dart';
 import '../services/project_service.dart';
 import '../services/sprint_service.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/sprint_card.dart';
 import '../widgets/state_views.dart';
 
@@ -121,7 +122,7 @@ class _SprintListScreenState extends State<SprintListScreen> {
                   ),
               ],
             ),
-            leading: BackButton(
+            leading: AppBackButton(
               onPressed: () => context.go('/projects/${widget.projectId}'),
             ),
           ),

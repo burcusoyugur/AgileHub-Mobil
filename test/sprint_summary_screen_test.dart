@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -204,6 +205,23 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -2000));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('en büyük yazıda (2.0) taşmaz, durum satırındaki SP kesilmez', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pump(tester, location: '/projects/1/sprint-summary?sprintId=3');
+    expect(tester.takeException(), isNull);
+
+    // "1 görev · 3 SP" sığmazsa "…" ile kesilmez, alt satıra iner.
+    final satirlar = find.textContaining(RegExp(r'görev · \d+\sSP$'));
+    expect(satirlar, findsNWidgets(TaskStatus.values.length));
+    for (final satir in satirlar.evaluate()) {
+      final paragraph = satir.renderObject! as RenderParagraph;
+      expect(paragraph.didExceedMaxLines, isFalse);
+    }
   });
 
   group('summarySprintId', () {

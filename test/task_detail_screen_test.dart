@@ -334,6 +334,17 @@ void main() {
     expect(find.text('Pano: 3'), findsOneWidget);
   });
 
+  testWidgets('Android geri tuşu da panoya döner, uygulamayı kapatmaz', (
+    tester,
+  ) async {
+    await _pumpDetail(tester, '$_sprintGorevi');
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pano: 3'), findsOneWidget);
+  });
+
   testWidgets('backlog görevinden geri dönünce sprint verilmez', (
     tester,
   ) async {
@@ -366,5 +377,55 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Esra Meriç Topaktaş'), findsOneWidget);
+  });
+
+  testWidgets('büyük yazıda bilgi etiketi değerin üstüne geçer, bölünmez', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await _pumpDetail(tester, '$_yorumluGorev');
+    await tester.scrollUntilVisible(
+      find.text('Oluşturulma'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    // 110 dp'lik sütunda "Oluşturul-ma" diye iki satıra bölünüyordu; artık
+    // tek kelimelik "Sprint" etiketi gibi tek satır.
+    expect(
+      tester.getSize(find.text('Oluşturulma')).height,
+      tester.getSize(find.text('Sprint')).height,
+    );
+    // Etiket değerin üstünde, aynı hizada.
+    expect(
+      tester.getTopLeft(find.text('Story point')).dy,
+      lessThan(tester.getTopLeft(find.text('5')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('Story point')).dx,
+      tester.getTopLeft(find.text('5')).dx,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('normal yazıda bilgi etiketi değerle aynı satırda', (
+    tester,
+  ) async {
+    await _pumpDetail(tester, '$_yorumluGorev');
+    await tester.scrollUntilVisible(
+      find.text('Story point'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(
+      tester.getTopLeft(find.text('Story point')).dy,
+      tester.getTopLeft(find.text('5')).dy,
+    );
   });
 }
