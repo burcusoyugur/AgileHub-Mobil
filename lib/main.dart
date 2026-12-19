@@ -7,6 +7,7 @@ import 'routes/app_router.dart';
 import 'services/api_client.dart';
 import 'services/api_comment_service.dart';
 import 'services/api_config.dart';
+import 'services/api_exception.dart';
 import 'services/api_project_service.dart';
 import 'services/api_sprint_service.dart';
 import 'services/api_task_service.dart';
@@ -60,9 +61,7 @@ class _AgileHubAppState extends State<AgileHubApp> {
     _messengerKey.currentState
       ?..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(
-          content: Text('Oturumun süresi doldu, lütfen tekrar giriş yap'),
-        ),
+        const SnackBar(content: Text(ErrorMessages.sessionExpired)),
       );
   }
 
