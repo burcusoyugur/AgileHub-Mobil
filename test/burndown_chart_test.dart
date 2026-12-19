@@ -120,6 +120,41 @@ void main() {
     expect(etiketler.evaluate().length, inInclusiveRange(3, 8));
   });
 
+  testWidgets('en büyük yazıda (2.0) eksen etiketleri bölünmez, çakışmaz', (
+    tester,
+  ) async {
+    // Yatay Pixel 7 (915×412 dp): birden çok tarih etiketi sığar.
+    tester.view.physicalSize = const Size(2745, 1236);
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(_sayfa(_burndown()));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // y ekseni: "25" gibi iki basamaklı sayılar rakam rakam alt alta
+    // bölünmez; hepsi tek basamaklı "0" ile aynı yükseklikte.
+    final tekSatir = tester.getSize(find.text('0')).height;
+    for (final sayi in ['5', '10', '15', '20', '25']) {
+      expect(tester.getSize(find.text(sayi)).height, tekSatir, reason: sayi);
+    }
+
+    // x ekseni: tarih etiketleri birbirinin üstüne binmez.
+    final tarihler =
+        find
+            .textContaining(RegExp(r'^\d\d\.12$'))
+            .evaluate()
+            .map((e) => tester.getRect(find.byWidget(e.widget)))
+            .toList()
+          ..sort((a, b) => a.left.compareTo(b.left));
+    expect(tarihler.length, greaterThanOrEqualTo(2));
+    for (var i = 1; i < tarihler.length; i++) {
+      expect(tarihler[i].left, greaterThanOrEqualTo(tarihler[i - 1].right));
+    }
+  });
+
   group('tooltipText', () {
     test('kalanı olan gün: tarih, kalan ve ideal', () {
       final metin = BurndownChart.tooltipText(
