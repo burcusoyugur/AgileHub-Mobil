@@ -11,6 +11,7 @@ import 'package:agilehub_mobil/screens/task_form_screen.dart';
 import 'package:agilehub_mobil/services/api_exception.dart';
 import 'package:agilehub_mobil/services/project_service.dart';
 import 'package:agilehub_mobil/services/task_service.dart';
+import 'package:agilehub_mobil/theme/app_theme.dart';
 
 const _members = [
   User(id: 'gozde', email: 'gozde@a.b', firstName: 'Gözde', lastName: 'Sarı'),
@@ -125,6 +126,7 @@ Future<void> _pumpForm(
   _FakeTaskService service, {
   String location = '/projects/1/task/new',
   Object? extra,
+  ThemeData? theme,
 }) async {
   final router = GoRouter(
     initialLocation: location,
@@ -162,7 +164,7 @@ Future<void> _pumpForm(
         Provider<TaskService>.value(value: service),
         Provider<ProjectService>.value(value: _FakeProjectService()),
       ],
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(theme: theme, routerConfig: router),
     ),
   );
   await tester.pumpAndSettle();
@@ -341,6 +343,42 @@ void main() {
     expect(find.text('Pano (sprint 3)'), findsOneWidget);
   });
 
+  testWidgets('Android geri tuşu, değişiklik yokken panoya döner', (
+    tester,
+  ) async {
+    await _pumpForm(tester, _FakeTaskService(), extra: 3);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pano (sprint 3)'), findsOneWidget);
+  });
+
+  testWidgets('Android geri tuşu, değişiklik varken önce uyarı gösterir', (
+    tester,
+  ) async {
+    await _pumpForm(tester, _FakeTaskService(), extra: 3);
+    await tester.enterText(_field('Başlık *'), 'Yarım kalan');
+    await tester.pump();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Kaydedilmemiş değişiklikler var. Çıkmak istiyor musun?'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Vazgeç'));
+    await tester.pumpAndSettle();
+    expect(find.text('Görev Ekle'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Çık'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pano (sprint 3)'), findsOneWidget);
+  });
+
   testWidgets('sunucu hatasında mesaj çıkar, formda kalınır', (tester) async {
     final service = _FakeTaskService()
       ..saveError = const ApiException('Başlık zorunludur.', statusCode: 400);
@@ -377,6 +415,33 @@ void main() {
     );
     await tester.pump();
 
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('en büyük yazı boyutunda (2.0) düzenleme formu taşmaz', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    // Öncelik ve Durum açılır listeleri isExpanded olmadan taşıyordu.
+    await _pumpForm(
+      tester,
+      _FakeTaskService(),
+      location: '/projects/1/task/7/edit',
+      // Taşma uygulamanın koyu temasındaki alan ölçüleriyle ortaya çıkıyordu.
+      theme: AppTheme.dark,
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.scrollUntilVisible(
+      find.text('Kaydet'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(tester.takeException(), isNull);
   });
 }
