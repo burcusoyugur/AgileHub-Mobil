@@ -498,5 +498,23 @@ void main() {
       expect(ozet.memberBreakdown.single.userId, isNull);
       expect(ozet.memberBreakdown.single.name, 'Atanmamış');
     });
+
+    test('kalan gün, sprintin toplam gününü aşmaz (planlanan sprint)', () {
+      final ozet = SprintSummary.fromJson(
+        _decode('''
+        {
+          "sprintId": 4, "ad": "Sprint 4", "durum": "Planlanıyor",
+          "baslangicTarihi": "2026-12-29T00:00:00",
+          "bitisTarihi": "2027-01-11T00:00:00",
+          "toplamGun": 13, "kalanGun": 23, "toplamGorev": 2, "bitenGorev": 0,
+          "toplamStoryPoint": 13, "tamamlananStoryPoint": 0,
+          "ilerlemeYuzdesi": 0, "durumDagilimi": [], "kisiDagilimi": []
+        }
+        '''),
+      );
+
+      expect(ozet.totalDays, 13);
+      expect(ozet.remainingDays, 13);
+    });
   });
 }
