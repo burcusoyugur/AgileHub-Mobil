@@ -20,7 +20,7 @@ class LoadingView extends StatelessWidget {
 /// vb.) ise kullanıcıya teknik ayrıntı yerine [fallback] gösterilir.
 String errorMessage(
   Object error, {
-  String fallback = 'Beklenmeyen bir hata oluştu',
+  String fallback = ErrorMessages.unexpected,
 }) {
   return error is ApiException ? error.message : fallback;
 }
@@ -73,7 +73,7 @@ class ErrorView extends StatelessWidget {
   ErrorView.fromError(
     Object this.error, {
     super.key,
-    String fallback = 'Beklenmeyen bir hata oluştu',
+    String fallback = ErrorMessages.unexpected,
     this.onRetry,
   }) : message = errorMessage(error, fallback: fallback);
 

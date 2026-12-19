@@ -108,9 +108,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       return const LoadingView();
     }
     if (snapshot.hasError) {
-      final error = snapshot.error;
-      return ErrorView(
-        message: error is ApiException ? error.message : 'Proje yüklenemedi',
+      return ErrorView.fromError(
+        snapshot.error!,
+        fallback: 'Proje yüklenemedi',
         onRetry: _reload,
       );
     }

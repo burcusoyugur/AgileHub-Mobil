@@ -138,11 +138,9 @@ class _SprintListScreenState extends State<SprintListScreen> {
       return const LoadingView();
     }
     if (snapshot.hasError) {
-      final error = snapshot.error;
-      return ErrorView(
-        message: error is ApiException
-            ? error.message
-            : 'Sprintler yüklenemedi',
+      return ErrorView.fromError(
+        snapshot.error!,
+        fallback: 'Sprintler yüklenemedi',
         onRetry: _reload,
       );
     }

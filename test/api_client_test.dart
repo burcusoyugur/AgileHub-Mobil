@@ -136,12 +136,12 @@ void main() {
       );
     });
 
-    test('404 "Kayıt bulunamadı" hatasına çevrilir', () async {
+    test('404 ortak "kayıt bulunamadı" mesajına çevrilir', () async {
       final client = _client((_) async => http.Response('', 404));
 
       await expectLater(
         client.get('/api/projeler/999'),
-        throwsA(_apiException('Kayıt bulunamadı', 404)),
+        throwsA(_apiException(ErrorMessages.notFound, 404)),
       );
     });
 
@@ -246,7 +246,7 @@ void main() {
       );
     });
 
-    test('bağlantı hatası "Sunucuya ulaşılamadı" olur', () async {
+    test('bağlantı hatası ortak bağlantı mesajına çevrilir', () async {
       final client = _client(
         (_) async => throw http.ClientException('bağlantı reddedildi'),
       );
@@ -254,7 +254,7 @@ void main() {
       await expectLater(
         client.get('/api/projeler'),
         throwsA(
-          _apiException('Sunucuya ulaşılamadı', null)
+          _apiException(ErrorMessages.connection, null)
               .having((e) => e.isConnectionError, 'isConnectionError', true),
         ),
       );
