@@ -114,4 +114,45 @@ void main() {
 
     expect(find.text('Proje görevleri ekranı 1'), findsOneWidget);
   });
+
+  testWidgets('360 dp genişlikte taşma olmaz', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await _pumpDetail(tester, '1');
+    expect(tester.takeException(), isNull);
+
+    // Sayfanın sonuna kadar (sprintler, bağlantılar) kaydırınca da taşma yok.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final textScale in [1.5, 2.0]) {
+    testWidgets('yazı boyutu $textScale iken taşma olmaz', (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await _pumpDetail(tester, '1');
+      expect(tester.takeException(), isNull);
+      // Sayaç etiketleri kelime ortasından bölünmez ("Tamam/lanan"): hepsi
+      // tek satırda kalır, sığmayan küçülür.
+      await tester.scrollUntilVisible(
+        find.text('Tamamlanan'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final lineHeight = tester.getSize(find.text('Sprint').first).height;
+      expect(tester.getSize(find.text('Tamamlanan')).height, lineHeight);
+      expect(tester.getSize(find.text('Biten SP')).height, lineHeight);
+
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
 }
