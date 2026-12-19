@@ -182,4 +182,17 @@ void main() {
     );
     expect(bar.color, AppTheme.dark.colorScheme.secondary);
   });
+
+  testWidgets('"Durumu değiştir" düğmesinin dokunma alanı en az 48 dp', (
+    tester,
+  ) async {
+    await _pumpCard(tester, TaskCard(task: _task(), onStatusTap: () {}));
+
+    // compact yoğunluk bu düğmeyi 40 dp'ye düşürüyordu.
+    expect(
+      tester.getSize(find.widgetWithIcon(IconButton, Icons.swap_horiz)),
+      const Size(48, 48),
+    );
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+  });
 }
