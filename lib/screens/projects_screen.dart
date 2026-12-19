@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../models/project.dart';
 import '../providers/auth_provider.dart';
-import '../services/api_exception.dart';
 import '../services/project_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/state_views.dart';
@@ -104,9 +103,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       return const LoadingView();
     }
     if (snapshot.hasError) {
-      final error = snapshot.error;
-      return ErrorView(
-        message: error is ApiException ? error.message : 'Projeler yüklenemedi',
+      return ErrorView.fromError(
+        snapshot.error!,
+        fallback: 'Projeler yüklenemedi',
         onRetry: _reload,
       );
     }

@@ -193,8 +193,9 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
 
     final error = _error;
     if (error != null) {
-      return ErrorView(
-        message: errorMessage(error, fallback: 'Görevler yüklenemedi'),
+      return ErrorView.fromError(
+        error,
+        fallback: 'Görevler yüklenemedi',
         onRetry: _reload,
       );
     }
