@@ -2,7 +2,7 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:usesCleartextTraffic="true"
-        android:label="agilehub_mobil"
+        android:label="AgileHub"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
