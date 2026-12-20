@@ -6,6 +6,7 @@ import '../models/project.dart';
 import '../models/task.dart';
 import '../services/project_service.dart';
 import '../services/task_service.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/state_views.dart';
 import '../widgets/task_card.dart';
 import '../widgets/task_status_sheet.dart';
@@ -143,7 +144,7 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Görevlerim'),
-        leading: BackButton(onPressed: () => context.go('/projects')),
+        leading: AppBackButton(onPressed: () => context.go('/projects')),
       ),
       body: Column(
         children: [
@@ -307,26 +308,34 @@ class _GroupHeader extends StatelessWidget {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              group.name,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          children: [
+            Expanded(
+              child: Text(
+                group.name,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            '${group.tasks.length} görev · ${group.storyPoints} SP',
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+            const SizedBox(width: 8),
+            // Büyük yazıda sayılar satırın yarısını geçmez, gerekirse iki
+            // satıra iner; proje adına da yer kalır.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth / 2),
+              child: Text(
+                '${group.tasks.length} görev · ${group.storyPoints} SP',
+                textAlign: TextAlign.end,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

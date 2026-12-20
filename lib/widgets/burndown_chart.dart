@@ -32,6 +32,13 @@ class BurndownChart extends StatelessWidget {
   /// bir etiket sığar).
   static const double _labelWidth = 36;
 
+  /// Alt eksendeki tarih etiketleri için ayrılan yükseklik.
+  static const double _bottomReserved = 24;
+
+  /// fl_chart'ın eksen ile etiket arasında bıraktığı boşluk
+  /// (`SideTitleWidget.space` varsayılanı).
+  static const double _titleSpace = 8;
+
   static const _months = [
     'Oca',
     'Şub',
@@ -143,15 +150,42 @@ class BurndownChart extends StatelessWidget {
     final points = data.points;
     final maxX = math.max(points.length - 1, 1).toDouble();
 
+    final yStep = _yStep(data.totalStoryPoints);
+    final maxY = ((data.totalStoryPoints / yStep).ceil() * yStep).toDouble();
+
+    // Büyük yazıda eksen etiketleri de büyür. Ayrılan yerler sabit kalırsa y
+    // sayıları rakam rakam bölünür, tarihler üst üste biner; bu yüzden en
+    // geniş etiketler ölçülür. Normal boyutta sabit değerler yeterli.
+    final textScaler = MediaQuery.textScalerOf(context);
+    Size measure(String text) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: labelStyle),
+        textDirection: TextDirection.ltr,
+        textScaler: textScaler,
+        maxLines: 1,
+      )..layout();
+      final size = painter.size;
+      painter.dispose();
+      return size;
+    }
+
+    final dateSize = measure('00.00');
+    final leftReserved = math.max(
+      _leftReserved,
+      measure(maxY.toInt().toString()).width + _titleSpace + 2,
+    );
+    final labelWidth = math.max(_labelWidth, dateSize.width + 6);
+    final bottomReserved = math.max(
+      _bottomReserved,
+      dateSize.height + _titleSpace,
+    );
+
     // Dar ekranda etiketler sığsın diye çok gün varsa 2-3 günde bir etiket.
     final maxLabels = math.max(
       2,
-      ((width - _leftReserved) / _labelWidth).floor(),
+      ((width - leftReserved) / labelWidth).floor(),
     );
     final xStep = math.max(1, ((points.length - 1) / (maxLabels - 1)).ceil());
-
-    final yStep = _yStep(data.totalStoryPoints);
-    final maxY = ((data.totalStoryPoints / yStep).ceil() * yStep).toDouble();
 
     return LineChartData(
       minX: 0,
@@ -203,7 +237,7 @@ class BurndownChart extends StatelessWidget {
         leftTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
-            reservedSize: _leftReserved,
+            reservedSize: leftReserved,
             interval: yStep.toDouble(),
             getTitlesWidget: (value, meta) => SideTitleWidget(
               axisSide: meta.axisSide,
@@ -214,7 +248,7 @@ class BurndownChart extends StatelessWidget {
         bottomTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
-            reservedSize: 24,
+            reservedSize: bottomReserved,
             interval: xStep.toDouble(),
             maxIncluded: false,
             getTitlesWidget: (value, meta) {

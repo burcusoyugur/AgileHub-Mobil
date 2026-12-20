@@ -331,4 +331,26 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('en büyük yazı boyutunda (2.0) grup başlığı taşmaz', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await _pumpMyTasks(
+      tester,
+      _FakeTaskService([
+        _task(1, 1, TaskStatus.inProgress, storyPoints: 13),
+        _task(2, 1, TaskStatus.testing, storyPoints: 8),
+      ]),
+    );
+
+    // Sayılar satırın yarısını geçmez, gerekirse iki satıra iner.
+    expect(tester.takeException(), isNull);
+    expect(find.text('2 görev · 21 SP'), findsOneWidget);
+  });
 }

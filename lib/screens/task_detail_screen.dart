@@ -9,6 +9,7 @@ import '../services/sprint_service.dart';
 import '../services/task_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/comment_section.dart';
 import '../widgets/sprint_status_chip.dart';
 import '../widgets/state_views.dart';
@@ -175,7 +176,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Görev Detayı'),
-            leading: BackButton(onPressed: () => _goBack(task)),
+            leading: AppBackButton(onPressed: () => _goBack(task)),
             actions: [
               if (task != null)
                 IconButton(
@@ -409,30 +410,45 @@ class _InfoRow extends StatelessWidget {
 
   const _InfoRow({required this.label, required this.child});
 
+  /// Bu yazı ölçeğinin üstünde etiket değerin üstüne geçer. Android'in yazı
+  /// boyutu adımları 1.0, 1.15, 1.3, 1.5, 1.8, 2.0; 1.15'te etiketler sığıyor.
+  static const _stackAbove = 1.2;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final labelText = Text(
+      label,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    );
+    final value = DefaultTextStyle.merge(
+      style: theme.textTheme.bodyMedium,
+      child: child,
+    );
+
+    // Telefonun yazı boyutu büyütülünce etiket 110 dp'lik sütuna sığmıyor ve
+    // kelime ortasından bölünüyordu ("Oluşturul-ma"). O zaman etiket üstte,
+    // değer altta durur.
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    if (textScale > _stackAbove) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [labelText, const SizedBox(height: 2), value],
+        ),
+      );
+    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 110,
-            child: Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          Expanded(
-            child: DefaultTextStyle.merge(
-              style: theme.textTheme.bodyMedium,
-              child: child,
-            ),
-          ),
+          SizedBox(width: 110, child: labelText),
+          Expanded(child: value),
         ],
       ),
     );

@@ -350,4 +350,25 @@ void main() {
 
     expect(find.text('Görevlerim ekranı'), findsOneWidget);
   });
+
+  testWidgets('en büyük yazı boyutunda (2.0) kartlar taşmaz', (tester) async {
+    // Android'de Ayarlar → Ekran → Yazı tipi boyutu en büyük: yaklaşık 2 kat.
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await _pumpProjects(tester);
+
+    // Tarih satıra sığmayınca taşmak yerine küçülür; yine de görünür.
+    expect(tester.takeException(), isNull);
+    expect(
+      find.text(_createdAtText(SampleData.projects.first.name)),
+      findsOneWidget,
+    );
+    // Sahip adı tarihin yanında sıfır genişliğe düşüp kaybolmaz.
+    final owner = find.text(SampleData.projects.first.createdByUserName!);
+    expect(tester.getSize(owner.first).width, greaterThan(40));
+  });
 }

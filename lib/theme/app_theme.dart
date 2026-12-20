@@ -59,6 +59,8 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
+        // Uzun doğrulama mesajları büyük yazıda "…" ile kesilmesin.
+        errorMaxLines: 3,
         fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -166,6 +168,8 @@ class AppTheme {
       dividerTheme: const DividerThemeData(color: _cizgi),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
+        // Uzun doğrulama mesajları büyük yazıda "…" ile kesilmesin.
+        errorMaxLines: 3,
         fillColor: _girdi,
         hintStyle: const TextStyle(color: Color(0xFF6F7BA0)),
         border: OutlineInputBorder(

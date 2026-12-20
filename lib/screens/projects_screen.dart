@@ -241,29 +241,73 @@ class _ProjectMeta extends StatelessWidget {
 
   const _ProjectMeta({required this.project});
 
+  /// Yazı ölçeği bunun üstündeyse sahip ve tarih alt alta yazılır (görev
+  /// detayındaki bilgi satırlarıyla aynı eşik).
+  static const _stackAbove = 1.2;
+
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.onSurfaceVariant;
     final style = Theme.of(context).textTheme.bodySmall?.copyWith(color: color);
+    // Uzun adlar dar ekranda taşmasın, tarih her zaman görünsün.
+    final owner = Text(
+      project.createdByUserName ?? 'Bilinmiyor',
+      style: style,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    // Tarih bile sığmazsa taşmak yerine biraz küçülür.
+    final date = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(formatDate(project.createdAt), style: style),
+    );
 
-    return Row(
-      children: [
-        Icon(Icons.person_outline, size: 14, color: color),
-        const SizedBox(width: 4),
-        // Uzun adlar dar ekranda taşmasın, tarih her zaman görünsün.
-        Flexible(
-          child: Text(
-            project.createdByUserName ?? 'Bilinmiyor',
-            style: style,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+    // Büyük yazıda tarih satırın tamamını alıyor, sahip adı tamamen
+    // kayboluyordu; alt alta yazılınca ikisi de okunur.
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    if (textScale > _stackAbove) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.person_outline, size: 14, color: color),
+              const SizedBox(width: 4),
+              Flexible(child: owner),
+            ],
           ),
-        ),
-        const SizedBox(width: 12),
-        Icon(Icons.calendar_today_outlined, size: 14, color: color),
-        const SizedBox(width: 4),
-        Text(formatDate(project.createdAt), style: style),
-      ],
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              Icon(Icons.calendar_today_outlined, size: 14, color: color),
+              const SizedBox(width: 4),
+              Flexible(child: date),
+            ],
+          ),
+        ],
+      );
+    }
+
+    // Normal boyutta tarih kendi genişliğini alır, ad kalan yere sığmazsa
+    // "…" ile kısalır.
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          Icon(Icons.person_outline, size: 14, color: color),
+          const SizedBox(width: 4),
+          Flexible(child: owner),
+          const SizedBox(width: 12),
+          Icon(Icons.calendar_today_outlined, size: 14, color: color),
+          const SizedBox(width: 4),
+          ConstrainedBox(
+            // Satırdaki iki simge ve boşluklar: 14 + 4 + 12 + 14 + 4.
+            constraints: BoxConstraints(
+              maxWidth: (constraints.maxWidth - 48).clamp(0, double.infinity),
+            ),
+            child: date,
+          ),
+        ],
+      ),
     );
   }
 }

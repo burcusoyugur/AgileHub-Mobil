@@ -232,10 +232,23 @@ class _CommentTile extends StatelessWidget {
     return name.isEmpty ? '?' : name.characters.first.toUpperCase();
   }
 
+  /// Yazı ölçeği bunun üstündeyse tarih adın altına iner (görev detayındaki
+  /// bilgi satırlarıyla aynı eşik).
+  static const _stackAbove = 1.2;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    // Büyük yazıda ad, tarih ve "Sil" tek satıra sığmayıp taşıyordu.
+    final stacked =
+        MediaQuery.textScalerOf(context).scale(14) / 14 > _stackAbove;
+    final date = Text(
+      formatDate(comment.createdAt),
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: colors.onSurfaceVariant,
+      ),
+    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -256,6 +269,8 @@ class _CommentTile extends StatelessWidget {
                 Row(
                   children: [
                     Flexible(
+                      // Tarih alttayken ad, "Sil"e kadar bütün yeri alır.
+                      fit: stacked ? FlexFit.tight : FlexFit.loose,
                       child: Text(
                         comment.userName,
                         maxLines: 1,
@@ -265,20 +280,16 @@ class _CommentTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      formatDate(comment.createdAt),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
+                    if (!stacked) ...[const SizedBox(width: 8), date],
                     if (isOwn) ...[
-                      const Spacer(),
+                      if (!stacked) const Spacer(),
                       TextButton(
                         onPressed: deleting ? null : onDelete,
+                        // Görünen düğme küçük kalır; dokunma alanı (padded)
+                        // Android'in önerdiği 48 dp olur. compact yoğunluk
+                        // bu alanı 40 dp'ye düşürüyordu.
                         style: TextButton.styleFrom(
                           foregroundColor: colors.error,
-                          visualDensity: VisualDensity.compact,
                           minimumSize: const Size(48, 32),
                         ),
                         child: const Text('Sil'),
@@ -286,6 +297,7 @@ class _CommentTile extends StatelessWidget {
                     ],
                   ],
                 ),
+                if (stacked) date,
                 const SizedBox(height: 2),
                 // Text satır sonlarını olduğu gibi gösterir.
                 Text(comment.content, style: theme.textTheme.bodyMedium),

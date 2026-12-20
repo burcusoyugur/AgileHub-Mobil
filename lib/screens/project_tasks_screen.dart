@@ -11,6 +11,7 @@ import '../providers/auth_provider.dart';
 import '../services/api_exception.dart';
 import '../services/project_service.dart';
 import '../services/task_service.dart';
+import '../widgets/app_back_button.dart';
 import '../widgets/state_views.dart';
 import '../widgets/task_card.dart';
 import '../widgets/task_status_sheet.dart';
@@ -194,7 +195,7 @@ class _ProjectTasksScreenState extends State<ProjectTasksScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Görevler'),
-        leading: BackButton(
+        leading: AppBackButton(
           onPressed: () => context.go('/projects/${widget.projectId}'),
         ),
       ),
