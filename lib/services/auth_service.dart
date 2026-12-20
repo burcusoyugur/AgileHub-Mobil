@@ -51,10 +51,11 @@ class AuthService {
 
   static const String demoEmail = 'admin@agilehub.local';
 
-  static const String connectionError = 'Sunucuya ulaşılamadı';
-  static const String serverError =
-      'Sunucuda bir hata oluştu, lütfen tekrar dene';
-  static const String unexpectedError = 'Beklenmeyen bir hata oluştu';
+  // Ortak metinler: veri ekranlarıyla aynı cümleler görünsün.
+  static const String connectionError = ErrorMessages.connection;
+  static const String timeoutError = ErrorMessages.timeout;
+  static const String serverError = ErrorMessages.server;
+  static const String unexpectedError = ErrorMessages.unexpected;
   static const String duplicateEmail = 'Bu e-posta ile kayıtlı bir hesap var';
   static const String wrongCredentials = 'E-posta veya şifre hatalı';
 
@@ -110,8 +111,7 @@ class AuthService {
   String _errorMessage(http.Response response, String fallback) {
     final code = response.statusCode;
     if (code == 400) {
-      return problemMessage(response.bodyBytes) ??
-          'Gönderilen bilgiler geçersiz';
+      return problemMessage(response.bodyBytes) ?? ErrorMessages.invalid;
     }
     if (code >= 500) return serverError;
     return '$fallback, lütfen tekrar dene';
@@ -130,7 +130,7 @@ class AuthService {
     } on SocketException {
       throw const AuthException(connectionError);
     } on TimeoutException {
-      throw const AuthException(connectionError);
+      throw const AuthException(timeoutError);
     } on http.ClientException {
       throw const AuthException(connectionError);
     }

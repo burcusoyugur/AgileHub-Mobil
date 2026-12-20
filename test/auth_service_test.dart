@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'package:agilehub_mobil/services/api_exception.dart';
 import 'package:agilehub_mobil/services/auth_service.dart';
 
 const _baseUrl = 'http://test.local';
@@ -123,14 +124,14 @@ void main() {
       );
     });
 
-    test('bağlantı hatası: "Sunucuya ulaşılamadı"', () async {
+    test('bağlantı hatası: ortak bağlantı mesajı', () async {
       final service = _service(
         (_) async => throw http.ClientException('bağlantı reddedildi'),
       );
 
       await expectLater(
         service.login('a@b.com', 'x'),
-        throwsA(_authError('Sunucuya ulaşılamadı')),
+        throwsA(_authError(ErrorMessages.connection)),
       );
     });
 

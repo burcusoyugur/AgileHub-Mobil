@@ -77,11 +77,11 @@ class ApiClient {
       final streamed = await _http.send(request).timeout(timeout);
       response = await http.Response.fromStream(streamed).timeout(timeout);
     } on TimeoutException {
-      throw const ApiException('Sunucuya ulaşılamadı');
+      throw const ApiException(ErrorMessages.timeout);
     } on SocketException {
-      throw const ApiException('Sunucuya ulaşılamadı');
+      throw const ApiException(ErrorMessages.connection);
     } on http.ClientException {
-      throw const ApiException('Sunucuya ulaşılamadı');
+      throw const ApiException(ErrorMessages.connection);
     }
 
     return _handle(response);
@@ -96,36 +96,30 @@ class ApiClient {
         // utf8.decode: Türkçe karakterler bozulmasın diye baytlardan çözülür.
         return jsonDecode(utf8.decode(response.bodyBytes));
       } on FormatException {
-        throw ApiException('Beklenmeyen bir hata oluştu', statusCode: code);
+        throw ApiException(ErrorMessages.unexpected, statusCode: code);
       }
     }
 
     switch (code) {
       case 400:
         throw ApiException(
-          problemMessage(response.bodyBytes) ?? 'Gönderilen bilgiler geçersiz',
+          problemMessage(response.bodyBytes) ?? ErrorMessages.invalid,
           statusCode: 400,
         );
       case 401:
         _onUnauthorized?.call();
-        throw const ApiException(
-          'Oturumun süresi doldu, lütfen tekrar giriş yap',
-          statusCode: 401,
-        );
+        throw const ApiException(ErrorMessages.sessionExpired, statusCode: 401);
       case 403:
-        throw const ApiException('Bu kayda erişim yetkin yok', statusCode: 403);
+        throw const ApiException(ErrorMessages.forbidden, statusCode: 403);
       case 404:
-        throw const ApiException('Kayıt bulunamadı', statusCode: 404);
+        throw const ApiException(ErrorMessages.notFound, statusCode: 404);
       case 409:
-        throw const ApiException('Bu kayıt zaten var', statusCode: 409);
+        throw const ApiException(ErrorMessages.conflict, statusCode: 409);
     }
 
     if (code >= 500) {
-      throw ApiException(
-        'Sunucuda bir hata oluştu, lütfen tekrar dene',
-        statusCode: code,
-      );
+      throw ApiException(ErrorMessages.server, statusCode: code);
     }
-    throw ApiException('Beklenmeyen bir hata oluştu', statusCode: code);
+    throw ApiException(ErrorMessages.unexpected, statusCode: code);
   }
 }
